@@ -1,0 +1,121 @@
+precon_start:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: adc
+    temperature:
+      example: 21
+      selector:
+        number:
+          min: 16
+          max: 32
+          step: 0.5
+          unit_of_measurement: "°C"
+    minutes:
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 10
+          unit_of_measurement: min
+    seat_level:
+      selector:
+        number:
+          min: 1
+          max: 3
+    seat_driver:
+      default: false
+      selector:
+        boolean:
+    seat_passenger:
+      default: false
+      selector:
+        boolean:
+precon_stop:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: adc
+climate_set:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: adc
+    temperature:
+      required: true
+      example: 21
+      selector:
+        number:
+          min: 16
+          max: 32
+          step: 0.5
+          unit_of_measurement: "°C"
+hv_topup:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: adc
+    minutes:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 30
+          unit_of_measurement: min
+body_command:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: adc
+    command:
+      required: true
+      selector:
+        select:
+          options:
+            - flash
+            - horn
+status:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: adc
+seat_set:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: adc
+    seat_level:
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 3
+    seat_driver:
+      default: true
+      selector:
+        boolean:
+    seat_passenger:
+      default: false
+      selector:
+        boolean:
+seat_off:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: adc
+    seat_driver:
+      default: true
+      selector:
+        boolean:
+    seat_passenger:
+      default: true
+      selector:
+        boolean:

@@ -1,0 +1,565 @@
+{
+  "config": {
+    "step": {
+      "setup": {
+        "title": "Add a car (ADC)",
+        "description": "In the car: **Settings › Connect › T-Box › Add a device › Home Assistant**. Type the code it shows (12 characters like `XXXX-XXXX-XXXX`; dashes and upper or lower case don't matter). It is valid for 10 minutes and works once.\n\nAlso accepted: the setup string from the ADC app (starts with `ADCS1:`) or the text of the car's QR code (starts with `OAE1:`). Keep each of them to yourself until it is used: whoever has it can pair.",
+        "data": {
+          "setup": "Code"
+        }
+      },
+      "confirm": {
+        "title": "Confirm the T-Box",
+        "description": "Found T-Box ID **{unit}** (vehicle `{vehicle}`, role {role}).\n\nCompare it with the T-Box ID in the car (under the code) or in the app, and only pair if they are the same. If this car is already set up, its entry switches to this pairing and keeps its entities.",
+        "data": {
+          "name": "Car name"
+        }
+      },
+      "hmac": {
+        "title": "Broker login + command key (developers)",
+        "description": "For developers (this form opens when \"hmac\" is typed into the code field): a T-Box that has no owner yet. The car's broker topics are `oa/v1/OWNER/VEHICLE/…`. The command key is the car's shared key as hex; it is stored in Home Assistant only. A T-Box that has an owner refuses every command sent this way.",
+        "data": {
+          "name": "Car name",
+          "host": "Broker host",
+          "port": "Broker port (TLS)",
+          "username": "Broker user (this sender's, not the car's)",
+          "password": "Broker password",
+          "owner": "Owner id",
+          "vehicle": "Vehicle id",
+          "hmac_key": "Command key (hex)"
+        }
+      }
+    },
+    "error": {
+      "setup_prefix": "This is neither a code from the car nor a setup string (ADCS1: / OAE1:).",
+      "setup_damaged": "The setup string is damaged or incomplete. Copy it again.",
+      "setup_version": "This setup string is from a newer version. Update the ADC integration.",
+      "setup_code": "The code inside the setup string has a typo (its check symbol does not match). Copy it again.",
+      "setup_expired": "This code has expired. Make a new one in the car (or in the app).",
+      "cannot_connect": "No TLS/MQTT connection to the broker.",
+      "invalid_auth": "The broker refused this user/password.",
+      "unit_topic_denied": "The broker does not let this login read the car's topics.",
+      "unit_not_found": "No T-Box with this number announces itself on the broker. Is the code for this car?",
+      "unit_key_mismatch": "The key the broker shows for this T-Box ID does not belong to it. Refused; nothing was sent.",
+      "rsp_topic_denied": "The broker does not let this login receive the T-Box's answers.",
+      "no_answer": "The T-Box did not answer within 30 s (it may be offline). Try again: an answer that arrives later is kept for this pairing.",
+      "enrol_mac": "The T-Box did not accept the code. After 5 wrong attempts it drops the code; make a new one in the car.",
+      "enrol_no_code": "The T-Box has no pending code: it was used or replaced. Make a new one in the car.",
+      "enrol_code_expired": "The code has expired on the T-Box. Make a new one in the car.",
+      "enrol_unclaimed": "This T-Box has no owner yet. The owner's phone must claim it first.",
+      "enrol_refused": "The T-Box refused the pairing: {why}.",
+      "invalid_key": "The key must be hex, at least 32 bytes (64 characters).",
+      "acct_pending": "Paired with the T-Box, but the server has not made Home Assistant's own login yet. Try again in a moment: the code is not sent again.",
+      "acct_failed": "Paired with the T-Box, but the server did not make Home Assistant's own login: {why}. Try again; if it stays, the car's owner checks the server.",
+      "login_check": "The server made Home Assistant's own login, but it does not work yet ({why}). Try again in a moment.",
+      "setup_no_enrol_login": "This code has no pairing login (the T-Box is not registered with the server yet). Register the T-Box first, then make a new code.",
+      "short_invalid": "That is not a code from the car: it has 12 characters (digits and letters, no U), like XXXX-XXXX-XXXX.",
+      "short_app_code": "That is the code under the QR code – it is for the ADC app. Home Assistant needs the 12-character short code (Settings › Connect › T-Box › Add a device › Home Assistant) or the text of the QR code (starts with \"OAE1:\"; e.g. read it with an Android phone — camera or Google Lens — and paste it here; the iPhone camera does not show the text).",
+      "short_unknown": "This code is unknown, expired or already used. Make a new one in the car: Settings › Connect › T-Box › Add a device › Home Assistant (or \"New code\").",
+      "short_rate": "Too many wrong codes from this internet connection. Try again in an hour.",
+      "short_unreachable": "aiwaysdrivers.org cannot be reached. Check Home Assistant's internet connection and try again.",
+      "short_gate": "aiwaysdrivers.org gave an unexpected answer. Try again; if it stays, type the text of the car's QR code instead."
+    },
+    "abort": {
+      "already_configured": "This car is already set up.",
+      "already_in_progress": "This car is already being set up.",
+      "paired_again": "Paired again: the existing entry for this car now uses this pairing.",
+      "reauth_successful": "Paired again.",
+      "wrong_car": "This code is for another car."
+    }
+  },
+  "issues": {
+    "position_off": {
+      "title": "{name}: position sharing is off",
+      "description": "Home Assistant gets no position from **{name}**: position sharing is off.\n\nSwitch it on in the car: **Settings › Connect › T-Box › Position sharing** — **Parked position only** (only where the car was left) or **Track** (also while driving). Or in the owner's ADC app. If the car's switch does not change it (older T-Box software), only the ADC app can.\n\nIf you don't want to share the position, ignore this message."
+    },
+    "reset_pending": {
+      "title": "{name}: reset of the connected services requested",
+      "description": "On {requested}, someone at the car **{name}** asked for its connected services to be reset (switched on, with the key). On **{until}** the T-Box then disconnects every phone and this Home Assistant from the car and deletes its history; until then everything works as before.\n\nNot you — or does someone else have the key right now (a workshop, a borrower)? Then cancel it in the owner's ADC app: **Cancel the reset**. Home Assistant itself cannot cancel it. If it is intended, for example because the car is being sold, there is nothing to do until then.\n\nAfter that, this Home Assistant is normally no longer paired: the car then shows **Online: Disconnected** here, or another notice says that the server refuses the login. In that case remove the car here (these notices go with it); once the connected services have been set up again, it can be added again with a new code. If it still shows **Online: Connected** after that time, the reset has not run yet and can still be cancelled in the ADC app."
+    },
+    "login_refused": {
+      "title": "{name}: the server refuses the login",
+      "description": "The server no longer accepts this Home Assistant's login for **{name}**. That happens when\n- this Home Assistant was removed from the car — by the owner in the ADC app, or by a recovery with the recovery sheet,\n- the car's connected services were reset or the car was released (for example when it was sold), or\n- the membership ended.\n\nThen this Home Assistant is no longer paired with the car: remove the car here (these notices go with it) and, if needed, add it again with a new code from the car.\n\nIf none of that happened, the server is the likely cause — this notice goes away by itself as soon as the login works again."
+    },
+    "car_left": {
+      "title": "{name}: connected services reset",
+      "description": "**{name}** has reset its connected services — after a reset at the car, or because the owner released the car (for example when it was sold). This Home Assistant is therefore no longer paired with the car.\n\nRemove the car here (these notices go with it). Once the connected services have been set up again, it can be added again with a new code from the car."
+    }
+  },
+  "services": {
+    "precon_start": {
+      "name": "Start preconditioning",
+      "description": "Start the car's climate (and/or seat heating) for up to 10 minutes.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Only needed with more than one car."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "16-32 °C in 0.5 steps."
+        },
+        "minutes": {
+          "name": "Duration",
+          "description": "1-10 minutes (the car's own limit)."
+        },
+        "seat_level": {
+          "name": "Seat heating level",
+          "description": "1-3; leave empty for no seat heating."
+        },
+        "seat_driver": {
+          "name": "Driver seat",
+          "description": "Heat the driver's seat."
+        },
+        "seat_passenger": {
+          "name": "Passenger seat",
+          "description": "Heat the front passenger's seat."
+        }
+      }
+    },
+    "precon_stop": {
+      "name": "Stop preconditioning",
+      "description": "Stop the session this sender started.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Only needed with more than one car."
+        }
+      }
+    },
+    "climate_set": {
+      "name": "Set temperature",
+      "description": "Change the setpoint of the running preconditioning.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Only needed with more than one car."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "16-32 °C in 0.5 steps."
+        }
+      }
+    },
+    "hv_topup": {
+      "name": "12 V top-up",
+      "description": "Charge the 12 V battery from the HV pack for 1-30 minutes.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Only needed with more than one car."
+        },
+        "minutes": {
+          "name": "Duration",
+          "description": "1-30 minutes."
+        }
+      }
+    },
+    "body_command": {
+      "name": "Body command",
+      "description": "Flash the lights or sound the horn. The car must allow it.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Only needed with more than one car."
+        },
+        "command": {
+          "name": "Command",
+          "description": "The body function."
+        }
+      }
+    },
+    "status": {
+      "name": "Request status",
+      "description": "Ask the car for its status (read only, does not wake the car).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Only needed with more than one car."
+        }
+      }
+    },
+    "seat_set": {
+      "name": "Seat heating on",
+      "description": "Turns seat heating on during a running preconditioning (the car cannot confirm it — the result stays \"sent\"/\"done\").",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Which ADC car."
+        },
+        "seat_level": {
+          "name": "Level",
+          "description": "1–3."
+        },
+        "seat_driver": {
+          "name": "Driver",
+          "description": "Driver seat."
+        },
+        "seat_passenger": {
+          "name": "Passenger",
+          "description": "Passenger seat."
+        }
+      }
+    },
+    "seat_off": {
+      "name": "Seat heating off",
+      "description": "Turns seat heating off.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Which ADC car."
+        },
+        "seat_driver": {
+          "name": "Driver",
+          "description": "Driver seat."
+        },
+        "seat_passenger": {
+          "name": "Passenger",
+          "description": "Passenger seat."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "precon_result": {
+        "name": "Precon Result",
+        "state": {
+          "sent": "Sent",
+          "accepted": "Accepted",
+          "done": "Done",
+          "refused": "Refused",
+          "failed": "Failed"
+        }
+      },
+      "body_result": {
+        "name": "Body Result",
+        "state": {
+          "sent": "Sent",
+          "accepted": "Accepted",
+          "done": "Done",
+          "refused": "Refused",
+          "failed": "Failed"
+        }
+      },
+      "status_result": {
+        "name": "Status Result",
+        "state": {
+          "sent": "Sent",
+          "accepted": "Accepted",
+          "done": "Done",
+          "refused": "Refused",
+          "failed": "Failed"
+        }
+      },
+      "hv_soc": {
+        "name": "HV SoC"
+      },
+      "hv_soc_real": {
+        "name": "HV SoC (real)"
+      },
+      "range": {
+        "name": "Range"
+      },
+      "odometer": {
+        "name": "Odometer"
+      },
+      "speed": {
+        "name": "Speed"
+      },
+      "hv_pack_voltage": {
+        "name": "HV Pack Voltage"
+      },
+      "hv_pack_current": {
+        "name": "HV Pack Current"
+      },
+      "hv_cell_min": {
+        "name": "HV Cell Min"
+      },
+      "hv_cell_max": {
+        "name": "HV Cell Max"
+      },
+      "hv_cell_temp_min": {
+        "name": "HV Cell Temp Min"
+      },
+      "hv_cell_temp_max": {
+        "name": "HV Cell Temp Max"
+      },
+      "hv_soh": {
+        "name": "HV SoH"
+      },
+      "hv_data_age": {
+        "name": "HV Data Age"
+      },
+      "12v_voltage": {
+        "name": "12 V Voltage"
+      },
+      "12v_voltage_ibs": {
+        "name": "12 V Voltage (IBS)"
+      },
+      "12v_current": {
+        "name": "12 V Current"
+      },
+      "12v_soc": {
+        "name": "12 V SoC (IBS)"
+      },
+      "12v_soh": {
+        "name": "12 V SoH"
+      },
+      "12v_temp": {
+        "name": "12 V Temperature"
+      },
+      "12v_quiescent": {
+        "name": "12 V Quiescent Current"
+      },
+      "cabin_temp": {
+        "name": "Cabin Temperature"
+      },
+      "outside_temp": {
+        "name": "Outside Temperature"
+      },
+      "climate_setpoint": {
+        "name": "Climate Setpoint"
+      },
+      "fan_level": {
+        "name": "Fan Level"
+      },
+      "sunroof": {
+        "name": "Sunroof"
+      },
+      "window_fl": {
+        "name": "Window FL"
+      },
+      "window_fr": {
+        "name": "Window FR"
+      },
+      "window_rl": {
+        "name": "Window RL"
+      },
+      "window_rr": {
+        "name": "Window RR"
+      },
+      "tpms_fl": {
+        "name": "Tyre FL"
+      },
+      "tpms_fr": {
+        "name": "Tyre FR"
+      },
+      "tpms_rl": {
+        "name": "Tyre RL"
+      },
+      "tpms_rr": {
+        "name": "Tyre RR"
+      },
+      "tpms_fl_temp": {
+        "name": "Tyre FL Temperature"
+      },
+      "tpms_fr_temp": {
+        "name": "Tyre FR Temperature"
+      },
+      "tpms_rl_temp": {
+        "name": "Tyre RL Temperature"
+      },
+      "tpms_rr_temp": {
+        "name": "Tyre RR Temperature"
+      },
+      "vcu_elec_mode": {
+        "name": "VCU Elec Mode"
+      },
+      "dcdc_lv": {
+        "name": "DC-DC LV"
+      },
+      "ac_charge_connect": {
+        "name": "AC Charge Connect (raw)"
+      },
+      "signal": {
+        "name": "Signal"
+      },
+      "last_update": {
+        "name": "Last Update"
+      },
+      "tbox_backup_voltage": {
+        "name": "T-Box Backup Battery"
+      },
+      "tbox_backup_temp": {
+        "name": "T-Box Backup Temperature"
+      },
+      "tbox_backup_ri": {
+        "name": "T-Box Backup Ri"
+      },
+      "tbox_backup_state": {
+        "name": "T-Box Backup State"
+      },
+      "tbox_backup_type": {
+        "name": "T-Box Backup Type"
+      },
+      "tbox_mode": {
+        "name": "T-Box Mode"
+      },
+      "tbox_next_checkin": {
+        "name": "T-Box Next Check-in"
+      },
+      "tbox_checkin_failures": {
+        "name": "T-Box Check-in Failures"
+      },
+      "tbox_checkins": {
+        "name": "T-Box Check-ins"
+      },
+      "mcu_mode": {
+        "name": "MCU State (current, raw)"
+      },
+      "mcu_setmode": {
+        "name": "MCU Run Mode (configured, raw)"
+      },
+      "mcu_wake_src": {
+        "name": "MCU Wake Source (raw)"
+      },
+      "vehicle_status": {
+        "name": "Vehicle Status"
+      },
+      "precon_status": {
+        "name": "Precon Status",
+        "state": {
+          "bereit": "Ready",
+          "fahrzeug_an": "Car on",
+          "faehrt": "Driving",
+          "nicht_in_p": "Not in P",
+          "unbekannt": "Unknown",
+          "laeuft": "Running",
+          "motorhaube_offen": "Bonnet open",
+          "soc_niedrig": "SoC too low",
+          "bms_fehler": "Battery fault",
+          "nicht_verriegelt": "Not locked"
+        }
+      },
+      "body_status": {
+        "name": "Body Status",
+        "state": {
+          "bereit": "Ready",
+          "fahrzeug_an": "Car on",
+          "faehrt": "Driving",
+          "nicht_in_p": "Not in P",
+          "unbekannt": "Unknown",
+          "session": "Session running"
+        }
+      },
+      "12v_stand": {
+        "name": "12 V Measured"
+      },
+      "hv_stand": {
+        "name": "HV Measured"
+      }
+    },
+    "binary_sensor": {
+      "broker": {
+        "name": "Broker"
+      },
+      "online": {
+        "name": "Online"
+      },
+      "lock": {
+        "name": "Lock"
+      },
+      "door_fl": {
+        "name": "Door FL"
+      },
+      "door_fr": {
+        "name": "Door FR"
+      },
+      "door_rl": {
+        "name": "Door RL"
+      },
+      "door_rr": {
+        "name": "Door RR"
+      },
+      "hood": {
+        "name": "Bonnet"
+      },
+      "trunk": {
+        "name": "Tailgate"
+      },
+      "awake": {
+        "name": "Bus Awake"
+      },
+      "hv_connected": {
+        "name": "HV Connected"
+      },
+      "climate_running": {
+        "name": "Climate Running"
+      },
+      "hv_soc_low": {
+        "name": "HV SoC Low"
+      },
+      "fault": {
+        "name": "Fault"
+      },
+      "plug": {
+        "name": "Charge Cable"
+      },
+      "tpms_warn": {
+        "name": "Tyre Warning"
+      },
+      "quiescent_over": {
+        "name": "Quiescent Current Over Limit"
+      },
+      "tbox_on_backup": {
+        "name": "T-Box On Backup Power"
+      },
+      "mcu_quiet": {
+        "name": "MCU Quiet"
+      },
+      "reset_pending": {
+        "name": "Connected Services Reset Requested",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
+      }
+    },
+    "device_tracker": {
+      "position": {
+        "name": "Position",
+        "state": {
+          "driving": "Driving"
+        }
+      }
+    },
+    "climate": {
+      "precon": {
+        "name": "Preconditioning"
+      }
+    },
+    "number": {
+      "precon_minutes": {
+        "name": "Precon Duration"
+      },
+      "precon_seat_level": {
+        "name": "Precon Seat Heating Level"
+      }
+    },
+    "select": {
+      "precon_seats": {
+        "name": "Precon Seat Heating",
+        "state": {
+          "off": "Off",
+          "driver": "Driver",
+          "passenger": "Passenger",
+          "both": "Both"
+        }
+      }
+    },
+    "button": {
+      "flash": {
+        "name": "Flash Lights"
+      },
+      "horn": {
+        "name": "Horn"
+      }
+    }
+  },
+  "exceptions": {
+    "precon_not_ready": {
+      "message": "The car cannot start preconditioning now: {status}. It starts when the car is off, in P and locked, with everything closed."
+    }
+  }
+}

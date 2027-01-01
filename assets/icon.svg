@@ -1,0 +1,11 @@
+<!-- ADC integration icon (original lettermark, no Aiways CI). Source of custom_components/adc/brand/icon*.png:
+     rsvg-convert -w 256 -h 256 assets/icon.svg -o custom_components/adc/brand/icon.png  (512 for icon@2x.png) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="38" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 46.9 331.0 L 102.9 181.0 L 158.9 331.0 M 64.8 283.0 L 141.0 283.0"/>
+    <path d="M 208.9 181.0 L 208.9 331.0 L 214.9 331.0 A 75.0 75.0 0 0 0 214.9 181.0 Z"/>
+    <path d="M 465.1 200.3 A 75.0 75.0 0 1 0 465.1 311.7"/>
+  </g>
+</svg>

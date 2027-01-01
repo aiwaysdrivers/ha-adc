@@ -1,0 +1,565 @@
+{
+  "config": {
+    "step": {
+      "setup": {
+        "title": "Auto hinzufügen (ADC)",
+        "description": "Im Auto: **Einstellungen › Verbindungsassistent › T-Box › Gerät hinzufügen › Home Assistant**. Gib den Code ein, den das Auto zeigt (12 Zeichen wie `XXXX-XXXX-XXXX`; Bindestriche sowie Groß- und Kleinschreibung sind egal). Er gilt 10 Minuten und nur einmal.\n\nEbenfalls möglich: die Einrichtungszeile aus der ADC-App (beginnt mit `ADCS1:`) oder der Text des QR-Codes im Auto (beginnt mit `OAE1:`). Gib sie nicht weiter, solange sie nicht benutzt sind: Wer sie hat, kann koppeln.",
+        "data": {
+          "setup": "Code"
+        }
+      },
+      "confirm": {
+        "title": "T-Box bestätigen",
+        "description": "Gefunden: T-Box-ID **{unit}** (Fahrzeug `{vehicle}`, Rolle {role}).\n\nVergleiche sie mit der T-Box-ID im Auto (unter dem Code) oder in der App und kopple nur, wenn sie gleich ist. Ist dieses Auto schon eingerichtet, wechselt sein Eintrag auf diese Kopplung und behält seine Entitäten.",
+        "data": {
+          "name": "Name des Autos"
+        }
+      },
+      "hmac": {
+        "title": "Broker-Zugang + Befehlsschlüssel (Entwickler)",
+        "description": "Für Entwickler (dieses Formular öffnet sich, wenn „hmac“ in das Code-Feld eingegeben wird): eine T-Box, die noch keinen Besitzer hat. Die Broker-Themen des Autos sind `oa/v1/BESITZER/FAHRZEUG/…`. Der Befehlsschlüssel ist der gemeinsame Schlüssel des Autos als Hex-Wert; er wird nur in Home Assistant gespeichert. Eine T-Box mit Besitzer lehnt jeden so gesendeten Befehl ab.",
+        "data": {
+          "name": "Name des Autos",
+          "host": "Broker-Adresse",
+          "port": "Broker-Port (TLS)",
+          "username": "Broker-Benutzer (dieses Absenders, nicht des Autos)",
+          "password": "Broker-Passwort",
+          "owner": "Besitzer-ID",
+          "vehicle": "Fahrzeug-ID",
+          "hmac_key": "Befehlsschlüssel (hex)"
+        }
+      }
+    },
+    "error": {
+      "setup_prefix": "Das ist weder ein Code aus dem Auto noch eine Einrichtungszeile (ADCS1: / OAE1:).",
+      "setup_damaged": "Die Einrichtungszeile ist beschädigt oder unvollständig. Bitte erneut kopieren.",
+      "setup_version": "Diese Einrichtungszeile stammt von einer neueren Version. Bitte die ADC-Integration aktualisieren.",
+      "setup_code": "Der Code in der Einrichtungszeile hat einen Tippfehler (die Prüfziffer passt nicht). Bitte erneut kopieren.",
+      "setup_expired": "Dieser Code ist abgelaufen. Bitte im Auto (oder in der App) einen neuen erzeugen.",
+      "cannot_connect": "Keine Verbindung zum Broker (TLS/MQTT).",
+      "invalid_auth": "Der Broker hat Benutzer oder Passwort abgelehnt.",
+      "unit_topic_denied": "Der Broker erlaubt diesem Zugang nicht, die Daten des Autos zu lesen.",
+      "unit_not_found": "Keine T-Box mit dieser Nummer meldet sich am Broker. Ist der Code für dieses Auto?",
+      "unit_key_mismatch": "Der Schlüssel, den der Broker für diese T-Box zeigt, gehört nicht zu ihr. Abgelehnt; es wurde nichts gesendet.",
+      "rsp_topic_denied": "Der Broker erlaubt diesem Zugang nicht, die Antworten der T-Box zu empfangen.",
+      "no_answer": "Die T-Box hat nicht innerhalb von 30 s geantwortet (vielleicht ist sie offline). Erneut versuchen: Eine spätere Antwort wird für diese Kopplung aufgehoben.",
+      "enrol_mac": "Die T-Box hat den Code nicht angenommen. Nach 5 Fehlversuchen verwirft sie ihn; bitte im Auto einen neuen erzeugen.",
+      "enrol_no_code": "Die T-Box hat keinen offenen Code: Er wurde benutzt oder ersetzt. Bitte im Auto einen neuen erzeugen.",
+      "enrol_code_expired": "Der Code ist auf der T-Box abgelaufen. Bitte im Auto einen neuen erzeugen.",
+      "enrol_unclaimed": "Diese T-Box hat noch keinen Besitzer. Zuerst muss das Handy des Besitzers sie übernehmen.",
+      "enrol_refused": "Die T-Box hat die Kopplung abgelehnt: {why}.",
+      "invalid_key": "Der Schlüssel muss hexadezimal sein, mindestens 32 Bytes (64 Zeichen).",
+      "acct_pending": "Mit der T-Box gekoppelt, aber der Server hat den eigenen Zugang für Home Assistant noch nicht angelegt. Gleich erneut versuchen: Der Code wird nicht noch einmal gesendet.",
+      "acct_failed": "Mit der T-Box gekoppelt, aber der Server hat den eigenen Zugang für Home Assistant nicht angelegt: {why}. Erneut versuchen; bleibt es so, prüft der Besitzer des Autos den Server.",
+      "login_check": "Der Server hat den eigenen Zugang für Home Assistant angelegt, aber er funktioniert noch nicht ({why}). Gleich erneut versuchen.",
+      "setup_no_enrol_login": "Dieser Code enthält keinen Kopplungszugang (die T-Box ist noch nicht beim Server registriert). Zuerst die T-Box registrieren, dann einen neuen Code erzeugen.",
+      "short_invalid": "Das ist kein Code aus dem Auto: Er hat 12 Zeichen (Ziffern und Buchstaben, kein U), etwa XXXX-XXXX-XXXX.",
+      "short_app_code": "Das ist der Code unter dem QR-Code – er ist für die ADC-App. Home Assistant braucht den Kurzcode mit 12 Zeichen (Einstellungen › Verbindungsassistent › T-Box › Gerät hinzufügen › Home Assistant) oder den Text des QR-Codes (beginnt mit „OAE1:“; z. B. mit einem Android-Handy lesen – Kamera oder Google Lens – und hier einfügen; die iPhone-Kamera zeigt den Text nicht an).",
+      "short_unknown": "Dieser Code ist unbekannt, abgelaufen oder schon benutzt. Bitte im Auto einen neuen erzeugen: Einstellungen › Verbindungsassistent › T-Box › Gerät hinzufügen › Home Assistant (oder „Neuer Code“).",
+      "short_rate": "Zu viele falsche Codes von diesem Internetanschluss. Bitte in einer Stunde erneut versuchen.",
+      "short_unreachable": "aiwaysdrivers.org ist nicht erreichbar. Bitte die Internetverbindung von Home Assistant prüfen und erneut versuchen.",
+      "short_gate": "aiwaysdrivers.org hat unerwartet geantwortet. Erneut versuchen; bleibt es so, stattdessen den Text des QR-Codes im Auto eingeben."
+    },
+    "abort": {
+      "already_configured": "Dieses Auto ist schon eingerichtet.",
+      "already_in_progress": "Dieses Auto wird gerade schon eingerichtet.",
+      "paired_again": "Neu gekoppelt: Der vorhandene Eintrag dieses Autos nutzt jetzt diese Kopplung.",
+      "reauth_successful": "Neu gekoppelt.",
+      "wrong_car": "Dieser Code gehört zu einem anderen Auto."
+    }
+  },
+  "issues": {
+    "position_off": {
+      "title": "{name}: Positionsfreigabe ist aus",
+      "description": "Home Assistant bekommt von **{name}** keine Position: Die Positionsfreigabe ist aus.\n\nSchalte sie im Auto ein: **Einstellungen › Verbindungsassistent › T-Box › Positionsfreigabe** – **Nur Parkposition** (nur wo das Auto abgestellt wurde) oder **Fahrtverlauf** (auch unterwegs). Oder in der ADC-App des Besitzers. Lässt sie sich im Auto nicht umstellen (ältere T-Box-Software), geht es nur in der ADC-App.\n\nWenn du keine Position teilen möchtest, ignoriere diesen Hinweis."
+    },
+    "reset_pending": {
+      "title": "{name}: Zurücksetzen der vernetzten Dienste angefordert",
+      "description": "Am {requested} wurde am Auto **{name}** verlangt, die vernetzten Dienste zurückzusetzen (eingeschaltet, mit dem Schlüssel). Am **{until}** trennt die T-Box dann alle Telefone und dieses Home Assistant vom Auto und löscht ihren Verlauf; bis dahin funktioniert alles wie bisher.\n\nWarst du das nicht – oder hat gerade jemand anderes den Schlüssel (Werkstatt, Leihe)? Dann in der ADC-App des Besitzers **Zurücksetzen abbrechen**. Home Assistant selbst kann es nicht abbrechen. Ist es gewollt, etwa weil das Auto verkauft wird, ist bis dahin nichts zu tun.\n\nDanach ist dieses Home Assistant in aller Regel nicht mehr gekoppelt: Das Auto zeigt hier dann **Online: Getrennt**, oder ein weiterer Hinweis meldet, dass der Server die Anmeldung abweist. Entferne das Auto in diesem Fall hier (damit verschwinden auch diese Hinweise); nach einer neuen Einrichtung der vernetzten Dienste lässt es sich mit einem neuen Code wieder hinzufügen. Zeigt es nach dem Zeitpunkt weiter **Online: Verbunden**, ist das Zurücksetzen noch nicht gelaufen und lässt sich in der ADC-App noch abbrechen."
+    },
+    "login_refused": {
+      "title": "{name}: Server weist die Anmeldung ab",
+      "description": "Der Server nimmt die Anmeldung dieses Home Assistant für **{name}** nicht mehr an. Das passiert, wenn\n- dieses Home Assistant vom Auto entfernt wurde – vom Besitzer in der ADC-App oder bei einer Wiederherstellung mit dem Wiederherstellungsblatt,\n- die vernetzten Dienste des Autos zurückgesetzt wurden oder das Auto freigegeben wurde (z. B. beim Verkauf), oder\n- die Mitgliedschaft geendet hat.\n\nDann ist dieses Home Assistant nicht mehr mit dem Auto gekoppelt: Entferne das Auto hier (damit verschwinden auch diese Hinweise) und füge es bei Bedarf mit einem neuen Code aus dem Auto wieder hinzu.\n\nIst nichts davon geschehen, liegt es vermutlich am Server – dieser Hinweis verschwindet von selbst, sobald die Anmeldung wieder klappt."
+    },
+    "car_left": {
+      "title": "{name}: vernetzte Dienste zurückgesetzt",
+      "description": "**{name}** hat seine vernetzten Dienste zurückgesetzt – nach einem Zurücksetzen am Auto oder weil der Besitzer das Auto freigegeben hat (z. B. beim Verkauf). Dieses Home Assistant ist damit nicht mehr mit dem Auto gekoppelt.\n\nEntferne das Auto hier (damit verschwinden auch diese Hinweise). Nach einer neuen Einrichtung der vernetzten Dienste lässt es sich mit einem neuen Code aus dem Auto wieder hinzufügen."
+    }
+  },
+  "services": {
+    "precon_start": {
+      "name": "Vorklimatisierung starten",
+      "description": "Startet die Klimatisierung (und/oder Sitzheizung) des Autos für bis zu 10 Minuten.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig bei mehr als einem Auto."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "16–32 °C in 0,5er-Schritten."
+        },
+        "minutes": {
+          "name": "Dauer",
+          "description": "1–10 Minuten (Grenze des Autos)."
+        },
+        "seat_level": {
+          "name": "Sitzheizungsstufe",
+          "description": "1–3; leer lassen für keine Sitzheizung."
+        },
+        "seat_driver": {
+          "name": "Fahrersitz",
+          "description": "Den Fahrersitz heizen."
+        },
+        "seat_passenger": {
+          "name": "Beifahrersitz",
+          "description": "Den Beifahrersitz heizen."
+        }
+      }
+    },
+    "precon_stop": {
+      "name": "Vorklimatisierung stoppen",
+      "description": "Stoppt die Sitzung, die dieser Absender gestartet hat.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig bei mehr als einem Auto."
+        }
+      }
+    },
+    "climate_set": {
+      "name": "Temperatur setzen",
+      "description": "Ändert die Solltemperatur der laufenden Vorklimatisierung.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig bei mehr als einem Auto."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "16–32 °C in 0,5er-Schritten."
+        }
+      }
+    },
+    "hv_topup": {
+      "name": "12-V-Nachladung",
+      "description": "Lädt die 12-V-Batterie 1–30 Minuten lang aus der HV-Batterie.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig bei mehr als einem Auto."
+        },
+        "minutes": {
+          "name": "Dauer",
+          "description": "1–30 Minuten."
+        }
+      }
+    },
+    "body_command": {
+      "name": "Karosseriebefehl",
+      "description": "Licht blinken oder hupen. Das Auto muss es erlauben.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig bei mehr als einem Auto."
+        },
+        "command": {
+          "name": "Befehl",
+          "description": "Die Funktion."
+        }
+      }
+    },
+    "status": {
+      "name": "Status abfragen",
+      "description": "Fragt den Status des Autos ab (nur lesen, weckt das Auto nicht).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig bei mehr als einem Auto."
+        }
+      }
+    },
+    "seat_set": {
+      "name": "Sitzheizung an",
+      "description": "Schaltet die Sitzheizung während einer laufenden Vorklimatisierung ein (das Auto kann es nicht bestätigen – das Ergebnis bleibt „Gesendet“/„Erledigt“).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Welches ADC-Auto."
+        },
+        "seat_level": {
+          "name": "Stufe",
+          "description": "1–3."
+        },
+        "seat_driver": {
+          "name": "Fahrer",
+          "description": "Fahrersitz."
+        },
+        "seat_passenger": {
+          "name": "Beifahrer",
+          "description": "Beifahrersitz."
+        }
+      }
+    },
+    "seat_off": {
+      "name": "Sitzheizung aus",
+      "description": "Schaltet die Sitzheizung aus.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Welches ADC-Auto."
+        },
+        "seat_driver": {
+          "name": "Fahrer",
+          "description": "Fahrersitz."
+        },
+        "seat_passenger": {
+          "name": "Beifahrer",
+          "description": "Beifahrersitz."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "precon_result": {
+        "name": "Vorklimatisierung – Ergebnis",
+        "state": {
+          "sent": "Gesendet",
+          "accepted": "Angenommen",
+          "done": "Erledigt",
+          "refused": "Abgelehnt",
+          "failed": "Fehlgeschlagen"
+        }
+      },
+      "body_result": {
+        "name": "Karosserie – Ergebnis",
+        "state": {
+          "sent": "Gesendet",
+          "accepted": "Angenommen",
+          "done": "Erledigt",
+          "refused": "Abgelehnt",
+          "failed": "Fehlgeschlagen"
+        }
+      },
+      "status_result": {
+        "name": "Statusabfrage – Ergebnis",
+        "state": {
+          "sent": "Gesendet",
+          "accepted": "Angenommen",
+          "done": "Erledigt",
+          "refused": "Abgelehnt",
+          "failed": "Fehlgeschlagen"
+        }
+      },
+      "hv_soc": {
+        "name": "HV-Ladestand"
+      },
+      "hv_soc_real": {
+        "name": "HV-Ladestand (real)"
+      },
+      "range": {
+        "name": "Reichweite"
+      },
+      "odometer": {
+        "name": "Kilometerstand"
+      },
+      "speed": {
+        "name": "Geschwindigkeit"
+      },
+      "hv_pack_voltage": {
+        "name": "HV-Batteriespannung"
+      },
+      "hv_pack_current": {
+        "name": "HV-Batteriestrom"
+      },
+      "hv_cell_min": {
+        "name": "HV-Zellspannung min."
+      },
+      "hv_cell_max": {
+        "name": "HV-Zellspannung max."
+      },
+      "hv_cell_temp_min": {
+        "name": "HV-Zelltemperatur min."
+      },
+      "hv_cell_temp_max": {
+        "name": "HV-Zelltemperatur max."
+      },
+      "hv_soh": {
+        "name": "HV-Batteriezustand (SoH)"
+      },
+      "hv_data_age": {
+        "name": "HV-Datenalter"
+      },
+      "12v_voltage": {
+        "name": "12-V-Spannung"
+      },
+      "12v_voltage_ibs": {
+        "name": "12-V-Spannung (IBS)"
+      },
+      "12v_current": {
+        "name": "12-V-Strom"
+      },
+      "12v_soc": {
+        "name": "12-V-Ladestand (IBS)"
+      },
+      "12v_soh": {
+        "name": "12-V-Batteriezustand (SoH)"
+      },
+      "12v_temp": {
+        "name": "12-V-Batterietemperatur"
+      },
+      "12v_quiescent": {
+        "name": "12-V-Ruhestrom"
+      },
+      "cabin_temp": {
+        "name": "Innentemperatur"
+      },
+      "outside_temp": {
+        "name": "Außentemperatur"
+      },
+      "climate_setpoint": {
+        "name": "Klima-Solltemperatur"
+      },
+      "fan_level": {
+        "name": "Gebläsestufe"
+      },
+      "sunroof": {
+        "name": "Schiebedach"
+      },
+      "window_fl": {
+        "name": "Fenster vorne links"
+      },
+      "window_fr": {
+        "name": "Fenster vorne rechts"
+      },
+      "window_rl": {
+        "name": "Fenster hinten links"
+      },
+      "window_rr": {
+        "name": "Fenster hinten rechts"
+      },
+      "tpms_fl": {
+        "name": "Reifendruck vorne links"
+      },
+      "tpms_fr": {
+        "name": "Reifendruck vorne rechts"
+      },
+      "tpms_rl": {
+        "name": "Reifendruck hinten links"
+      },
+      "tpms_rr": {
+        "name": "Reifendruck hinten rechts"
+      },
+      "tpms_fl_temp": {
+        "name": "Reifentemperatur vorne links"
+      },
+      "tpms_fr_temp": {
+        "name": "Reifentemperatur vorne rechts"
+      },
+      "tpms_rl_temp": {
+        "name": "Reifentemperatur hinten links"
+      },
+      "tpms_rr_temp": {
+        "name": "Reifentemperatur hinten rechts"
+      },
+      "vcu_elec_mode": {
+        "name": "VCU-Modus"
+      },
+      "dcdc_lv": {
+        "name": "DC/DC LV"
+      },
+      "ac_charge_connect": {
+        "name": "AC-Ladeanschluss (roh)"
+      },
+      "signal": {
+        "name": "Mobilfunksignal"
+      },
+      "last_update": {
+        "name": "Letzte Aktualisierung"
+      },
+      "tbox_backup_voltage": {
+        "name": "T-Box-Pufferakku"
+      },
+      "tbox_backup_temp": {
+        "name": "T-Box-Pufferakku Temperatur"
+      },
+      "tbox_backup_ri": {
+        "name": "T-Box-Pufferakku Innenwiderstand"
+      },
+      "tbox_backup_state": {
+        "name": "T-Box-Pufferakku Zustand"
+      },
+      "tbox_backup_type": {
+        "name": "T-Box-Pufferakku Typ"
+      },
+      "tbox_mode": {
+        "name": "T-Box-Modus"
+      },
+      "tbox_next_checkin": {
+        "name": "T-Box nächster Check-in"
+      },
+      "tbox_checkin_failures": {
+        "name": "T-Box Check-in-Fehler"
+      },
+      "tbox_checkins": {
+        "name": "T-Box Check-ins"
+      },
+      "mcu_mode": {
+        "name": "MCU-Zustand (aktuell, roh)"
+      },
+      "mcu_setmode": {
+        "name": "MCU-Betriebsart (eingestellt, roh)"
+      },
+      "mcu_wake_src": {
+        "name": "MCU-Weckquelle (roh)"
+      },
+      "vehicle_status": {
+        "name": "Fahrzeugstatus"
+      },
+      "precon_status": {
+        "name": "Vorklimatisierung – Status",
+        "state": {
+          "bereit": "Bereit",
+          "fahrzeug_an": "Fahrzeug an",
+          "faehrt": "Fährt",
+          "nicht_in_p": "Nicht in P",
+          "unbekannt": "Unbekannt",
+          "laeuft": "Läuft",
+          "motorhaube_offen": "Motorhaube offen",
+          "soc_niedrig": "Ladestand zu niedrig",
+          "bms_fehler": "Batteriefehler",
+          "nicht_verriegelt": "Nicht verriegelt"
+        }
+      },
+      "body_status": {
+        "name": "Karosserie – Status",
+        "state": {
+          "bereit": "Bereit",
+          "fahrzeug_an": "Fahrzeug an",
+          "faehrt": "Fährt",
+          "nicht_in_p": "Nicht in P",
+          "unbekannt": "Unbekannt",
+          "session": "Sitzung läuft"
+        }
+      },
+      "12v_stand": {
+        "name": "12 V gemessen"
+      },
+      "hv_stand": {
+        "name": "HV gemessen"
+      }
+    },
+    "binary_sensor": {
+      "broker": {
+        "name": "Broker"
+      },
+      "online": {
+        "name": "Online"
+      },
+      "lock": {
+        "name": "Schloss"
+      },
+      "door_fl": {
+        "name": "Tür vorne links"
+      },
+      "door_fr": {
+        "name": "Tür vorne rechts"
+      },
+      "door_rl": {
+        "name": "Tür hinten links"
+      },
+      "door_rr": {
+        "name": "Tür hinten rechts"
+      },
+      "hood": {
+        "name": "Motorhaube"
+      },
+      "trunk": {
+        "name": "Heckklappe"
+      },
+      "awake": {
+        "name": "Fahrzeugbus wach"
+      },
+      "hv_connected": {
+        "name": "HV verbunden"
+      },
+      "climate_running": {
+        "name": "Klimaanlage läuft"
+      },
+      "hv_soc_low": {
+        "name": "HV-Ladestand niedrig"
+      },
+      "fault": {
+        "name": "Störung"
+      },
+      "plug": {
+        "name": "Ladekabel"
+      },
+      "tpms_warn": {
+        "name": "Reifenwarnung"
+      },
+      "quiescent_over": {
+        "name": "Ruhestrom über Grenzwert"
+      },
+      "tbox_on_backup": {
+        "name": "T-Box auf Pufferakku"
+      },
+      "mcu_quiet": {
+        "name": "MCU still"
+      },
+      "reset_pending": {
+        "name": "Zurücksetzen der vernetzten Dienste angefordert",
+        "state": {
+          "on": "Ja",
+          "off": "Nein"
+        }
+      }
+    },
+    "device_tracker": {
+      "position": {
+        "name": "Position",
+        "state": {
+          "driving": "Unterwegs"
+        }
+      }
+    },
+    "climate": {
+      "precon": {
+        "name": "Vorklimatisierung"
+      }
+    },
+    "number": {
+      "precon_minutes": {
+        "name": "Vorklimatisierung Dauer"
+      },
+      "precon_seat_level": {
+        "name": "Vorklimatisierung Sitzheizung Stufe"
+      }
+    },
+    "select": {
+      "precon_seats": {
+        "name": "Vorklimatisierung Sitzheizung",
+        "state": {
+          "off": "Aus",
+          "driver": "Fahrer",
+          "passenger": "Beifahrer",
+          "both": "Beide"
+        }
+      }
+    },
+    "button": {
+      "flash": {
+        "name": "Licht blinken"
+      },
+      "horn": {
+        "name": "Hupe"
+      }
+    }
+  },
+  "exceptions": {
+    "precon_not_ready": {
+      "message": "Das Auto kann jetzt nicht vorklimatisieren: {status}. Es geht, wenn das Auto aus ist, in P steht, verriegelt ist und alles zu ist."
+    }
+  }
+}
