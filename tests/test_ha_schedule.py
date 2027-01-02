@@ -40,10 +40,12 @@ def car(*rows) -> Schedules:
 
 
 def save(c: Schedules, want, shown=None) -> list:
-    """What Home Assistant does: the page's list, the changes, each through our own check and then the car's."""
-    todo = schedule.changes(c.lines(), c.lines() if shown is None else shown, want)
+    """What Home Assistant does: the page's list, the changes, each through our own check and then the car's; afterwards it is read back."""
+    was = c.lines()
+    todo = schedule.changes(was, was if shown is None else shown, want)
     for cmd, args in todo:
         assert c.handle(cmd, channel.validate(cmd, args))[0] == "done", (cmd, args)
+    assert schedule.holds(c.lines(), was, todo, want)
     return todo
 
 
@@ -53,7 +55,6 @@ def test_equal_times_share_one_schedule() -> None:
     assert [x[0] for x in save(c, want)] == ["schedule.set"] * 2
     assert c.lines() == ["id=1 on=1 days=1111100 at=07:15 climate=21.5 seats=2:driver minutes=10",
                          "id=2 on=1 days=0000011 at=09:00 climate=21.5 seats=2:driver minutes=10"]
-    assert schedule.holds(c.lines(), want)
     assert schedule.page(c.block(NOW), NOW, 60)["week"] == {
         "on": True, "climate": 21.5, "minutes": 10, "seats": "driver", "level": 2, "days": ["07:15"] * 5 + ["09:00"] * 2}
 
@@ -77,7 +78,7 @@ def test_switched_off_keeps_the_times_in_the_car() -> None:
     assert c.lines() == ["id=1 on=0 days=1100000 at=07:15 climate=21.5 seats=- minutes=10"]
     assert c.next_due(NOW) is None and schedule.page(c.block(NOW), NOW, 60)["week"]["on"] is False
     save(c, week())                                                               # no day at all: nothing stays
-    assert c.lines() == [] and schedule.holds([], week())
+    assert c.lines() == []
 
 
 def test_four_times_at_most_and_said_with_numbers() -> None:
@@ -117,7 +118,6 @@ def test_a_seat_without_a_level_is_no_seat_heating() -> None:
     c = car()
     save(c, week("07:15", seats="driver"))
     assert c.lines() == ["id=1 on=1 days=1000000 at=07:15 climate=21.5 seats=- minutes=10"]
-    assert schedule.holds(c.lines(), week("07:15", seats="driver"))
 
 
 def test_the_place_of_a_timer_that_has_run_is_free_but_used_last() -> None:
@@ -161,12 +161,32 @@ def test_a_line_of_newer_software_is_never_touched() -> None:
 
 
 def test_read_back() -> None:
-    c = car()
+    """Only what the car says counts: a time, a day or a setting that is not as asked for, and one that should be gone."""
     want = week("07:15")
-    assert not schedule.holds(c.lines(), want)
-    save(c, want)
-    assert schedule.holds(c.lines(), want) and not schedule.holds(c.lines(), week("07:16"))
-    assert not schedule.holds(c.lines(), week("07:15", on=False)) and not schedule.holds(c.lines(), week())
+    todo, line = schedule.changes([], [], want), "id=1 on=1 days=1000000 at=07:15 climate=21.5 seats=- minutes=10"
+    assert schedule.holds([line], [], todo, want)
+    for other in ([], ["something else"], [line + " once=1"], *([line.replace(*x)] for x in (
+            ("07:15", "07:16"), ("on=1", "on=0"), ("1000000", "1100000"), ("21.5", "22.0"), ("id=1", "id=2")))):
+        assert not schedule.holds(other, [], todo, want), other
+    gone = schedule.changes([line], [line], week())
+    assert schedule.holds([], [line], gone, week()) and not schedule.holds([line], [line], gone, week())
+    two = line.replace("id=1", "id=2").replace("1000000", "0100000").replace("07:15", "08:15")       # not written, but lost meanwhile
+    todo = schedule.changes([line, two], [line, two], week("07:20", "08:15"))
+    new = line.replace("07:15", "07:20")
+    assert schedule.holds([new, two], [line, two], todo, week("07:20", "08:15"))
+    assert not schedule.holds([new], [line, two], todo, week("07:20", "08:15"))
+
+
+@pytest.mark.parametrize(("beside", "want"), [
+    ({"days": "0000011", "at": "09:00", "climate": 24}, week()),                                     # no day left: it is the only one now
+    ({"days": "0000011", "at": "09:00", "climate": 24}, week(*["07:15"] * 5, climate=24.0)),         # now it has the week's settings
+    ({"days": "1000000", "at": "17:00", "climate": 21}, week(None, *["07:15"] * 4, climate=21.0))])  # its day is free now
+def test_a_schedule_beside_the_week_that_looks_like_a_part_of_it_afterwards(beside, want) -> None:
+    c = car({"id": 1, "days": "1111100", "at": "07:15", "climate": 21, "minutes": 10}, {"id": 2, "minutes": 10, **beside})
+    kept = c.lines()[1]
+    assert schedule.page(c.block(NOW), NOW, 60)["others"][0]["line"] == kept
+    save(c, want)                                                                 # … and is found saved
+    assert kept in c.lines()
 
 
 @pytest.mark.parametrize(("when", "minutes"), [

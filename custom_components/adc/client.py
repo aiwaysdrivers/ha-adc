@@ -440,8 +440,11 @@ class AdcClient:
         if cmd == "status" and done and isinstance(state, dict):
             self._handle_state(state)
         if cmd.startswith("schedule."):
-            if answer.get("result") == "refused" and answer.get("reason") in ("role", "not_enabled"):
+            why = answer.get("reason") if answer.get("result") == "refused" else None
+            if why == "role":
                 self.may_schedule = False            # until it is paired again: that makes a new client
+            elif why == "not_enabled" and self.may_schedule:
+                self.may_schedule = None             # the T-Box may allow it at any time: opening the page asks again
             elif done and self.may_schedule is None:
                 self.may_schedule = True
             if cmd == "schedule.list" and done and isinstance(answer.get("schedules"), dict):

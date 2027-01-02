@@ -212,7 +212,7 @@ async def _ask(client: AdcClient, cmd: str, req: dict[str, Any] | None = None) -
     if answer.get("result") == "sent":
         raise PageError("no_answer")
     why = str(answer.get("reason"))
-    raise PageError("pair_again" if why in ("role", "not_enabled") else "refused", why)
+    raise PageError("pair_again" if why == "role" else "refused", why)
 
 
 # ---- the schedules in the T-Box -----------------------------------------------------------------------------------------------
@@ -238,7 +238,8 @@ async def ws_schedule_save(hass: HomeAssistant, connection: websocket_api.Active
                          msg["level"] if heated else 0, tuple(msg["days"]))
     async with client.schedule_lock:
         try:
-            todo = schedule.changes(await _lines(client), msg["shown"], want)
+            was = await _lines(client)
+            todo = schedule.changes(was, msg["shown"], want)
         except schedule.ScheduleError as err:
             raise PageError(str(err), **err.info) from err
         written = 0
@@ -251,7 +252,7 @@ async def ws_schedule_save(hass: HomeAssistant, connection: websocket_api.Active
                 await _read_again(client)
                 raise PageError("halfway", str(err)) from err
             raise
-        if todo and not schedule.holds(await _lines(client), want):
+        if todo and not schedule.holds(await _lines(client), was, todo, want):
             raise PageError("not_saved")
 
 

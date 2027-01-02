@@ -120,13 +120,28 @@ for (const [name, type] of [["the page in the menu", Panel], ["the card", Card]]
 
   test(`${name}: deleting a schedule is for the car that was asked about`, async () => {
     const el = shown(type);
-    el.data = { schedule: { others: [{ line: "id=4 …" }] } };
+    el.othersHtml({ others: [{ line: "id=4 …" }] });
     el.shadowRoot.querySelectorAll = () => [{ textContent: "Wed · 07:30" }];
     const asked = el.dropOther(0);
     other(el);
     el.dialog.answer("ok");
     await asked;
     assert.deepEqual(el.calls, []);
+  });
+
+  test(`${name}: the schedule that is deleted is the one on the screen, whatever the car has by now`, async () => {
+    const el = shown(type), list = (...lines) => ({ schedule: { lines, others: lines.map((line) => ({ line })) } });
+    el.data = list("id=2 …", "id=3 …");
+    el.othersHtml(el.data.schedule);
+    Object.assign(el, { weekChanged: true, week: { shown: ["id=2 …", "id=3 …"] } });      // so the list is not drawn again
+    el.told(list("id=3 …"));                              // the first one was deleted on the phone
+    el.shadowRoot.querySelectorAll = () => [{ textContent: "the first" }, { textContent: "the second" }];
+    const sends = [];
+    el.call = async (command, data) => { sends.push([command, data.line]); };
+    const asked = el.dropOther(0);
+    el.dialog.answer("ok");
+    await asked;
+    assert.deepEqual(sends, [["adc/schedule/delete", "id=2 …"]]);                         // the integration says "changed" to that
   });
 
   test(`${name}: only the car's status changes, and the start goes with it`, () => {

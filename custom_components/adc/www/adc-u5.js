@@ -205,7 +205,7 @@ class U5Element extends HTMLElement {
   forget() {
     this.unlisten();
     Object.assign(this, { data: null, asked: {}, next: null, week: null, weekChanged: false, weekNote: null, unsure: false, saving: false,
-      bat: null, batChanged: false, batNote: null, batSaving: false });
+      others: [], bat: null, batChanged: false, batNote: null, batSaving: false });
   }
 
   // ---- what the integration tells about this car (schedules, warning, paint) -----------------------------------------------------
@@ -711,7 +711,8 @@ class U5Element extends HTMLElement {
   /** What the car has besides the week: the phone app's timer, a second time on a day, other settings. */
   othersHtml(s) {
     const { t } = this;
-    if (!s?.others.length) return "";
+    this.others = s?.others ?? [];                 // what stands on the screen: the car may have others by the time of a click
+    if (!this.others.length) return "";
     const line = (o, i) => {
       const heat = o.level ? format(t.heatSetting, { seat: t.seats[SEATS.indexOf(o.seats)], level: o.level }) : "";
       const climate = typeof o.climate === "number" ? this.degrees(o.climate) : "";
@@ -719,7 +720,7 @@ class U5Element extends HTMLElement {
         .filter(Boolean).join(" · ") : o.line;
       return `<div class="other${o.known && !o.on ? " off" : ""}"><span>${esc(text)}</span>${o.known ? button(`drop:${i}`, t.remove) : ""}</div>`;
     };
-    return `<h3>${t.alsoInCar}</h3>${s.others.map(line).join("")}`;
+    return `<h3>${t.alsoInCar}</h3>${this.others.map(line).join("")}`;
   }
 
   /** "1111100" → Mon–Fri. */
@@ -767,7 +768,7 @@ class U5Element extends HTMLElement {
   }
 
   async dropOther(i) {
-    const line = this.data?.schedule?.others[i]?.line, t = this.t;
+    const line = this.others[i]?.line, t = this.t;
     if (!line || !(await this.sure(t.removeAsk, this.shadowRoot.querySelectorAll(".other span")[i].textContent, t.remove, true))) return;
     const keep = this.weekChanged, rest = this.week.shown.filter((l) => l !== line);
     if (await this.store("adc/schedule/delete", { line }, t.removed, keep) && keep) this.week.shown = rest;
