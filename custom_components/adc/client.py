@@ -51,6 +51,14 @@ _INTERNAL = ("key.get", "acct.set")        # the key manager's own commands: nev
 _AUTH_REFUSED = (134, 135)
 
 
+class BrokerError(ConnectionError):
+    """Distinguish a missing connection from a rejected publish without parsing log messages."""
+
+    def __init__(self, code: int | None = None) -> None:
+        super().__init__("no connection to the broker" if code is None else f"publish failed (rc {code})")
+        self.code = code
+
+
 class AdcClient:
     """One car. `device` = the end-to-end mode, else `key` = the HMAC mode."""
 
@@ -505,12 +513,13 @@ class AdcClient:
         args = channel.validate(cmd, req)
         actuation = cmd not in channel.STOP_CMDS and cmd not in channel.READ_CMDS
         if actuation and time.time() - self._last_actuation < MIN_INTERVAL_S:
-            raise ValueError(f"the last command was less than {MIN_INTERVAL_S} s ago")
+            raise channel.CommandError("command_interval", f"the last command was less than {MIN_INTERVAL_S} s ago",
+                                       seconds=str(MIN_INTERVAL_S))
         return await self._publish(cmd, args, actuation)
 
     async def _publish(self, cmd: str, args: dict, actuation: bool) -> str:
         if not self.connected:
-            raise ConnectionError("no connection to the broker")
+            raise BrokerError()
         now = time.time()
         if (dv := self.device) is not None:
             ctr = dv.next_ctr()
@@ -523,7 +532,7 @@ class AdcClient:
             topic = f"{self.base}/cmd"
         info = self._mqtt.publish(topic, payload, qos=1)
         if info.rc != mqtt.MQTT_ERR_SUCCESS:
-            raise ConnectionError(f"publish failed (rc {info.rc})")
+            raise BrokerError(info.rc)
         if actuation:
             self._last_actuation = now
         kind = channel.kind_of(cmd)

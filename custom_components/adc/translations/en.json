@@ -560,6 +560,38 @@
   "exceptions": {
     "precon_not_ready": {
       "message": "The car cannot start preconditioning now: {status}. It starts when the car is off, in P and locked, with everything closed."
+    },
+    "no_car": {
+      "message": "No ADC car is loaded."
+    },
+    "choose_car": {
+      "message": "{count} cars are loaded. Select a car using config_entry_id."
+    },
+    "command_interval": {
+      "message": "Wait at least {seconds} seconds between commands."
+    },
+    "broker_disconnected": {
+      "message": "No connection to the MQTT broker."
+    },
+    "publish_failed": {
+      "message": "Could not send the command (MQTT error {code})."
+    },
+    "invalid_temperature": {
+      "message": "Choose a temperature from 16 to 32 °C in steps of 0.5 °C."
+    },
+    "no_seat": {
+      "message": "Select at least one seat."
+    },
+    "no_setting": {
+      "message": "Set a temperature or select seat heating."
+    }
+  },
+  "selector": {
+    "body_command": {
+      "options": {
+        "flash": "Flash Lights",
+        "horn": "Horn"
+      }
     }
   }
 }

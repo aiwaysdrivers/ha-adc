@@ -1,0 +1,597 @@
+{
+  "config": {
+    "step": {
+      "setup": {
+        "title": "Dodaj vozilo (ADC)",
+        "description": "V vozilu izberite **Nastavitve › Povezovanje › T-Box › Dodaj napravo › Home Assistant**. Vnesite prikazano 12-mestno kodo v obliki `XXXX-XXXX-XXXX`. Vezaje lahko izpustite, velikost črk ni pomembna. Koda velja 10 minut in jo lahko uporabite samo enkrat.\n\nVnesete lahko tudi nastavitveni niz iz aplikacije ADC (začne se z `ADCS1:`) ali besedilo kode QR iz vozila (začne se z `OAE1:`). Dokler kode ali niza ne uporabite, ga ne delite z nikomer. Kdor ga ima, lahko seznani svojo napravo z vozilom.",
+        "data": {
+          "setup": "Koda"
+        }
+      },
+      "confirm": {
+        "title": "Potrdite enoto T-Box",
+        "description": "Najdena je bila enota T-Box z ID-jem **{unit}** (vozilo `{vehicle}`, vloga {role}).\n\nPrimerjajte ta ID z ID-jem enote T-Box v vozilu (pod kodo) ali v aplikaciji. Seznanitev potrdite le, če se ujemata. Če je vozilo že nastavljeno, bo obstoječi vnos uporabljal novo seznanitev in obdržal vse entitete.",
+        "data": {
+          "name": "Ime vozila"
+        }
+      },
+      "hmac": {
+        "title": "Prijava v posrednik in ključ za ukaze (za razvijalce)",
+        "description": "Ta obrazec se odpre, če v polje za kodo vnesete »hmac«. Namenjen je razvijalcem za enoto T-Box, ki še nima lastnika. Teme vozila pri posredniku imajo obliko `oa/v1/OWNER/VEHICLE/…`. Ključ za ukaze je skupni ključ vozila v šestnajstiškem zapisu in se shrani samo v sistemu Home Assistant. Enota T-Box, ki že ima lastnika, zavrne vse tako poslane ukaze.",
+        "data": {
+          "name": "Ime vozila",
+          "host": "Gostitelj posrednika",
+          "port": "Vrata posrednika (TLS)",
+          "username": "Uporabniško ime za posrednik (za tega pošiljatelja, ne za vozilo)",
+          "password": "Geslo za posrednik",
+          "owner": "ID lastnika",
+          "vehicle": "ID vozila",
+          "hmac_key": "Ključ za ukaze (šestnajstiško)"
+        }
+      }
+    },
+    "error": {
+      "setup_prefix": "Vnesena vrednost ni koda iz vozila ali nastavitveni niz (ADCS1: / OAE1:).",
+      "setup_damaged": "Nastavitveni niz je poškodovan ali nepopoln. Kopirajte ga znova.",
+      "setup_version": "Nastavitveni niz je iz novejše različice. Posodobite integracijo ADC.",
+      "setup_code": "V kodi v nastavitvenem nizu je napaka, saj se kontrolni znak ne ujema. Znova kopirajte niz.",
+      "setup_expired": "Koda je potekla. Ustvarite novo v vozilu ali aplikaciji.",
+      "cannot_connect": "Povezave TLS/MQTT s posrednikom ni bilo mogoče vzpostaviti.",
+      "invalid_auth": "Posrednik je zavrnil uporabniško ime ali geslo.",
+      "unit_topic_denied": "Posrednik temu uporabniku ne dovoli branja tem vozila.",
+      "unit_not_found": "Pri posredniku se ne oglaša nobena enota T-Box s to številko. Ali je koda za to vozilo?",
+      "unit_key_mismatch": "Ključ, ki ga posrednik prikazuje za ta ID, ne pripada tej enoti T-Box. Seznanitev je bila zavrnjena. Nič ni bilo poslano.",
+      "rsp_topic_denied": "Posrednik temu uporabniku ne dovoli prejemanja odgovorov enote T-Box.",
+      "no_answer": "Enota T-Box se ni odzvala v 30 sekundah. Morda ni povezana v omrežje. Poskusite znova. Morebitni poznejši odgovor se shrani za to seznanitev.",
+      "enrol_mac": "Enota T-Box ni sprejela kode. Po petih napačnih poskusih jo izbriše. Takrat v vozilu ustvarite novo.",
+      "enrol_no_code": "Enota T-Box nima več veljavne kode, ker je bila ta že uporabljena ali zamenjana. V vozilu ustvarite novo.",
+      "enrol_code_expired": "Koda na enoti T-Box je potekla. V vozilu ustvarite novo.",
+      "enrol_unclaimed": "Ta enota T-Box še nima lastnika. Lastnik jo mora najprej registrirati s svojim telefonom.",
+      "enrol_refused": "Enota T-Box je zavrnila seznanitev ({why}).",
+      "invalid_key": "Ključ mora biti v šestnajstiškem zapisu in dolg vsaj 32 bajtov (64 znakov).",
+      "acct_pending": "Seznanitev z enoto T-Box je uspela, vendar strežnik še ni ustvaril prijavnih podatkov za Home Assistant. Čez trenutek poskusite znova. Koda se ne pošlje ponovno.",
+      "acct_failed": "Seznanitev z enoto T-Box je uspela, vendar strežnik ni ustvaril prijavnih podatkov za Home Assistant ({why}). Poskusite znova. Če težava ostane, naj lastnik vozila preveri strežnik.",
+      "login_check": "Strežnik je ustvaril prijavne podatke za Home Assistant, vendar prijava še ne deluje ({why}). Čez trenutek poskusite znova.",
+      "setup_no_enrol_login": "Ta koda ne vsebuje prijavnih podatkov za seznanitev, ker enota T-Box še ni registrirana v strežniku. Najprej jo registrirajte in nato ustvarite novo kodo.",
+      "short_invalid": "Vnesena koda ni koda iz vozila. Imeti mora 12 znakov (številke in črke razen U), na primer XXXX-XXXX-XXXX.",
+      "short_app_code": "Koda pod kodo QR je namenjena aplikaciji ADC. Za Home Assistant potrebujete 12-mestno kodo (Nastavitve › Povezovanje › T-Box › Dodaj napravo › Home Assistant) ali besedilo kode QR, ki se začne z »OAE1:«. Besedilo lahko preberete s fotoaparatom ali aplikacijo Google Lens v telefonu s sistemom Android in ga prilepite sem. Fotoaparat v telefonu iPhone besedila ne prikaže.",
+      "short_unknown": "Koda ni znana, je potekla ali je že bila uporabljena. V vozilu ustvarite novo tako, da izberete Nastavitve › Povezovanje › T-Box › Dodaj napravo › Home Assistant ali »Nova koda«.",
+      "short_rate": "S te internetne povezave je bilo vnesenih preveč napačnih kod. Poskusite znova čez eno uro.",
+      "short_unreachable": "Povezave s spletnim mestom aiwaysdrivers.org ni mogoče vzpostaviti. Preverite internetno povezavo sistema Home Assistant in poskusite znova.",
+      "short_gate": "Spletno mesto aiwaysdrivers.org je vrnilo nepričakovan odgovor. Poskusite znova. Če težava ostane, vnesite besedilo kode QR iz vozila."
+    },
+    "abort": {
+      "already_configured": "Vozilo je že nastavljeno.",
+      "already_in_progress": "Nastavitev tega vozila že poteka.",
+      "paired_again": "Ponovna seznanitev je uspela. Obstoječi vnos za to vozilo zdaj uporablja novo seznanitev.",
+      "reauth_successful": "Ponovna seznanitev je uspela.",
+      "wrong_car": "Ta koda je za drugo vozilo."
+    }
+  },
+  "issues": {
+    "position_off": {
+      "title": "{name} – deljenje lokacije je izklopljeno",
+      "description": "Home Assistant ne prejema lokacije vozila **{name}**, ker je deljenje lokacije izklopljeno.\n\nV vozilu izberite **Nastavitve › Povezovanje › T-Box › Deljenje lokacije** in nato **Samo lokacija parkiranja** (le kraj, kjer ste pustili vozilo) ali **Sledenje** (tudi med vožnjo). Deljenje lahko vklopite tudi v lastnikovi aplikaciji ADC. Če stikalo v vozilu ne deluje zaradi starejše programske opreme enote T-Box, lahko nastavitev spremenite le v aplikaciji ADC.\n\nČe lokacije ne želite deliti, lahko to sporočilo prezrete."
+    },
+    "reset_pending": {
+      "title": "{name} – zahtevana ponastavitev povezanih storitev",
+      "description": "Dne {requested} je nekdo s ključem v vklopljenem vozilu **{name}** zahteval ponastavitev povezanih storitev. Dne **{until}** bo enota T-Box prekinila povezavo vozila z vsemi telefoni in s tem sistemom Home Assistant ter izbrisala zgodovino. Do takrat bo vse delovalo kot doslej.\n\nČe ponastavitve niste zahtevali vi ali če ima ključ trenutno kdo drug (na primer serviser ali oseba, ki si je vozilo izposodila), v lastnikovi aplikaciji ADC izberite **Prekliči ponastavitev**. V sistemu Home Assistant je ne morete preklicati. Če je ponastavitev namerna, na primer zaradi prodaje vozila, vam do takrat ni treba storiti ničesar.\n\nPo ponastavitvi ta sistem Home Assistant običajno ni več seznanjen z vozilom. Prikaže se stanje **Povezava: prekinjena** ali obvestilo, da strežnik zavrača prijavo. V tem primeru odstranite vozilo, s čimer odstranite tudi obvestila. Ko znova nastavite povezane storitve, lahko vozilo dodate z novo kodo. Če se po navedenem času še vedno prikazuje stanje **Povezava: vzpostavljena**, ponastavitev še ni bila izvedena in jo lahko še vedno prekličete v aplikaciji ADC."
+    },
+    "login_refused": {
+      "title": "{name} – strežnik zavrača prijavo",
+      "description": "Strežnik ne sprejema več prijave tega sistema Home Assistant za vozilo **{name}**. Možni razlogi so naslednji.\n\n- Lastnik je odstranil Home Assistant iz vozila v aplikaciji ADC ali pa je bil odstranjen pri obnovitvi z obnovitvenim listom.\n- Povezane storitve vozila so bile ponastavljene ali pa je lastnik vozilo sprostil, na primer ob prodaji.\n- Članstvo je poteklo.\n\nV teh primerih Home Assistant ni več seznanjen z vozilom. Odstranite vozilo, s čimer odstranite tudi obvestila, in ga po potrebi znova dodajte z novo kodo iz vozila.\n\nČe se ni zgodilo nič od navedenega, je vzrok najverjetneje na strani strežnika. Obvestilo samodejno izgine, ko prijava spet deluje."
+    },
+    "car_left": {
+      "title": "{name} – povezane storitve so bile ponastavljene",
+      "description": "Povezane storitve vozila **{name}** so bile ponastavljene v vozilu ali ker je lastnik vozilo sprostil, na primer ob prodaji. Zato ta sistem Home Assistant ni več seznanjen z vozilom.\n\nOdstranite vozilo, s čimer odstranite tudi obvestila. Ko znova nastavite povezane storitve, lahko vozilo dodate z novo kodo iz vozila."
+    }
+  },
+  "services": {
+    "precon_start": {
+      "name": "Zaženi predklimatizacijo",
+      "description": "Za največ 10 minut vklopi klimatsko napravo, ogrevanje sedežev ali oboje.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Vozilo",
+          "description": "Potrebno le, če imate več vozil."
+        },
+        "temperature": {
+          "name": "Temperatura",
+          "description": "Od 16 do 32 °C v korakih po 0,5 °C."
+        },
+        "minutes": {
+          "name": "Trajanje",
+          "description": "Od 1 do 10 minut (omejitev vozila)."
+        },
+        "seat_level": {
+          "name": "Stopnja ogrevanja sedežev",
+          "description": "Od 1 do 3. Če sedežev ne želite ogrevati, pustite polje prazno."
+        },
+        "seat_driver": {
+          "name": "Voznikov sedež",
+          "description": "Ogrevaj voznikov sedež."
+        },
+        "seat_passenger": {
+          "name": "Sovoznikov sedež",
+          "description": "Ogrevaj sovoznikov sedež."
+        }
+      }
+    },
+    "precon_stop": {
+      "name": "Ustavi predklimatizacijo",
+      "description": "Ustavi predklimatizacijo, ki jo je zagnal ta pošiljatelj.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Vozilo",
+          "description": "Potrebno le, če imate več vozil."
+        }
+      }
+    },
+    "climate_set": {
+      "name": "Nastavi temperaturo",
+      "description": "Spremeni želeno temperaturo med predklimatizacijo.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Vozilo",
+          "description": "Potrebno le, če imate več vozil."
+        },
+        "temperature": {
+          "name": "Temperatura",
+          "description": "Od 16 do 32 °C v korakih po 0,5 °C."
+        }
+      }
+    },
+    "hv_topup": {
+      "name": "Dopolnilno polnjenje 12-voltnega akumulatorja",
+      "description": "Polni 12-voltni akumulator iz visokonapetostne baterije od 1 do 30 minut.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Vozilo",
+          "description": "Potrebno le, če imate več vozil."
+        },
+        "minutes": {
+          "name": "Trajanje",
+          "description": "Od 1 do 30 minut."
+        }
+      }
+    },
+    "body_command": {
+      "name": "Upravljanje luči in hupe",
+      "description": "Pomežikni z lučmi ali zatrobi. Vozilo mora to dovoljevati.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Vozilo",
+          "description": "Potrebno le, če imate več vozil."
+        },
+        "command": {
+          "name": "Ukaz",
+          "description": "Izberite funkcijo vozila."
+        }
+      }
+    },
+    "status": {
+      "name": "Zahtevaj stanje",
+      "description": "Pridobi stanje vozila brez spreminjanja nastavitev ali prebujanja vozila.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Vozilo",
+          "description": "Potrebno le, če imate več vozil."
+        }
+      }
+    },
+    "seat_set": {
+      "name": "Vklopi ogrevanje sedežev",
+      "description": "Med predklimatizacijo vklopi ogrevanje sedežev. Vozilo tega ne more potrditi, zato rezultat ostane »sent« ali »done«.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Vozilo",
+          "description": "Izberite vozilo ADC."
+        },
+        "seat_level": {
+          "name": "Stopnja",
+          "description": "1–3."
+        },
+        "seat_driver": {
+          "name": "Voznik",
+          "description": "Voznikov sedež."
+        },
+        "seat_passenger": {
+          "name": "Sovoznik",
+          "description": "Sovoznikov sedež."
+        }
+      }
+    },
+    "seat_off": {
+      "name": "Izklopi ogrevanje sedežev",
+      "description": "Izklopi ogrevanje sedežev.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Vozilo",
+          "description": "Izberite vozilo ADC."
+        },
+        "seat_driver": {
+          "name": "Voznik",
+          "description": "Voznikov sedež."
+        },
+        "seat_passenger": {
+          "name": "Sovoznik",
+          "description": "Sovoznikov sedež."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "precon_result": {
+        "name": "Rezultat predklimatizacije",
+        "state": {
+          "sent": "Poslano",
+          "accepted": "Sprejeto",
+          "done": "Končano",
+          "refused": "Zavrnjeno",
+          "failed": "Neuspešno"
+        }
+      },
+      "body_result": {
+        "name": "Rezultat ukaza za karoserijo",
+        "state": {
+          "sent": "Poslano",
+          "accepted": "Sprejeto",
+          "done": "Končano",
+          "refused": "Zavrnjeno",
+          "failed": "Neuspešno"
+        }
+      },
+      "status_result": {
+        "name": "Rezultat poizvedbe o stanju",
+        "state": {
+          "sent": "Poslano",
+          "accepted": "Sprejeto",
+          "done": "Končano",
+          "refused": "Zavrnjeno",
+          "failed": "Neuspešno"
+        }
+      },
+      "hv_soc": {
+        "name": "Napolnjenost visokonapetostne baterije"
+      },
+      "hv_soc_real": {
+        "name": "Dejanska napolnjenost visokonapetostne baterije"
+      },
+      "range": {
+        "name": "Doseg"
+      },
+      "odometer": {
+        "name": "Števec kilometrov"
+      },
+      "speed": {
+        "name": "Hitrost"
+      },
+      "hv_pack_voltage": {
+        "name": "Napetost visokonapetostne baterije"
+      },
+      "hv_pack_current": {
+        "name": "Tok visokonapetostne baterije"
+      },
+      "hv_cell_min": {
+        "name": "Najnižja napetost celice visokonapetostne baterije"
+      },
+      "hv_cell_max": {
+        "name": "Najvišja napetost celice visokonapetostne baterije"
+      },
+      "hv_cell_temp_min": {
+        "name": "Najnižja temperatura celice visokonapetostne baterije"
+      },
+      "hv_cell_temp_max": {
+        "name": "Najvišja temperatura celice visokonapetostne baterije"
+      },
+      "hv_soh": {
+        "name": "Stanje visokonapetostne baterije (SoH)"
+      },
+      "hv_data_age": {
+        "name": "Starost podatkov visokonapetostne baterije"
+      },
+      "12v_voltage": {
+        "name": "Napetost 12-voltnega akumulatorja"
+      },
+      "12v_voltage_ibs": {
+        "name": "Napetost 12-voltnega akumulatorja (IBS)"
+      },
+      "12v_current": {
+        "name": "Tok 12-voltnega akumulatorja"
+      },
+      "12v_soc": {
+        "name": "Napolnjenost 12-voltnega akumulatorja (IBS)"
+      },
+      "12v_soh": {
+        "name": "Stanje 12-voltnega akumulatorja (SoH)"
+      },
+      "12v_temp": {
+        "name": "Temperatura 12-voltnega akumulatorja"
+      },
+      "12v_quiescent": {
+        "name": "Mirovni tok 12-voltnega akumulatorja"
+      },
+      "cabin_temp": {
+        "name": "Temperatura v kabini"
+      },
+      "outside_temp": {
+        "name": "Zunanja temperatura"
+      },
+      "climate_setpoint": {
+        "name": "Želena temperatura v kabini"
+      },
+      "fan_level": {
+        "name": "Stopnja ventilatorja"
+      },
+      "sunroof": {
+        "name": "Strešno okno"
+      },
+      "window_fl": {
+        "name": "Sprednje levo okno"
+      },
+      "window_fr": {
+        "name": "Sprednje desno okno"
+      },
+      "window_rl": {
+        "name": "Zadnje levo okno"
+      },
+      "window_rr": {
+        "name": "Zadnje desno okno"
+      },
+      "tpms_fl": {
+        "name": "Tlak v sprednji levi pnevmatiki"
+      },
+      "tpms_fr": {
+        "name": "Tlak v sprednji desni pnevmatiki"
+      },
+      "tpms_rl": {
+        "name": "Tlak v zadnji levi pnevmatiki"
+      },
+      "tpms_rr": {
+        "name": "Tlak v zadnji desni pnevmatiki"
+      },
+      "tpms_fl_temp": {
+        "name": "Temperatura sprednje leve pnevmatike"
+      },
+      "tpms_fr_temp": {
+        "name": "Temperatura sprednje desne pnevmatike"
+      },
+      "tpms_rl_temp": {
+        "name": "Temperatura zadnje leve pnevmatike"
+      },
+      "tpms_rr_temp": {
+        "name": "Temperatura zadnje desne pnevmatike"
+      },
+      "vcu_elec_mode": {
+        "name": "Električni način VCU"
+      },
+      "dcdc_lv": {
+        "name": "Nizka napetost pretvornika DC/DC"
+      },
+      "ac_charge_connect": {
+        "name": "Priključek za polnjenje z izmeničnim tokom (surova vrednost)"
+      },
+      "signal": {
+        "name": "Signal mobilnega omrežja"
+      },
+      "last_update": {
+        "name": "Zadnja posodobitev"
+      },
+      "tbox_backup_voltage": {
+        "name": "Napetost rezervne baterije enote T-Box"
+      },
+      "tbox_backup_temp": {
+        "name": "Temperatura rezervne baterije enote T-Box"
+      },
+      "tbox_backup_ri": {
+        "name": "Notranja upornost rezervne baterije enote T-Box"
+      },
+      "tbox_backup_state": {
+        "name": "Stanje rezervne baterije enote T-Box"
+      },
+      "tbox_backup_type": {
+        "name": "Vrsta rezervne baterije enote T-Box"
+      },
+      "tbox_mode": {
+        "name": "Način delovanja enote T-Box"
+      },
+      "tbox_next_checkin": {
+        "name": "Naslednja prijava enote T-Box"
+      },
+      "tbox_checkin_failures": {
+        "name": "Neuspele prijave enote T-Box"
+      },
+      "tbox_checkins": {
+        "name": "Prijave enote T-Box"
+      },
+      "mcu_mode": {
+        "name": "Trenutno stanje MCU (surova vrednost)"
+      },
+      "mcu_setmode": {
+        "name": "Nastavljeni način delovanja MCU (surova vrednost)"
+      },
+      "mcu_wake_src": {
+        "name": "Vir prebujanja MCU (surova vrednost)"
+      },
+      "vehicle_status": {
+        "name": "Stanje vozila"
+      },
+      "precon_status": {
+        "name": "Stanje predklimatizacije",
+        "state": {
+          "bereit": "Pripravljeno",
+          "fahrzeug_an": "Vozilo je vklopljeno",
+          "faehrt": "Vožnja",
+          "nicht_in_p": "Prestavna ročica ni v položaju P",
+          "unbekannt": "Neznano",
+          "laeuft": "Deluje",
+          "motorhaube_offen": "Pokrov motorja je odprt",
+          "soc_niedrig": "Prenizka napolnjenost baterije",
+          "bms_fehler": "Okvara baterije",
+          "nicht_verriegelt": "Vozilo ni zaklenjeno"
+        }
+      },
+      "body_status": {
+        "name": "Stanje karoserije",
+        "state": {
+          "bereit": "Pripravljeno",
+          "fahrzeug_an": "Vozilo je vklopljeno",
+          "faehrt": "Vožnja",
+          "nicht_in_p": "Prestavna ročica ni v položaju P",
+          "unbekannt": "Neznano",
+          "session": "Seja poteka"
+        }
+      },
+      "12v_stand": {
+        "name": "Čas meritve 12-voltnega akumulatorja"
+      },
+      "hv_stand": {
+        "name": "Čas meritve visokonapetostne baterije"
+      }
+    },
+    "binary_sensor": {
+      "broker": {
+        "name": "Posrednik"
+      },
+      "online": {
+        "name": "Povezava"
+      },
+      "lock": {
+        "name": "Ključavnica"
+      },
+      "door_fl": {
+        "name": "Sprednja leva vrata"
+      },
+      "door_fr": {
+        "name": "Sprednja desna vrata"
+      },
+      "door_rl": {
+        "name": "Zadnja leva vrata"
+      },
+      "door_rr": {
+        "name": "Zadnja desna vrata"
+      },
+      "hood": {
+        "name": "Pokrov motorja"
+      },
+      "trunk": {
+        "name": "Prtljažna vrata"
+      },
+      "awake": {
+        "name": "Podatkovno vodilo je aktivno"
+      },
+      "hv_connected": {
+        "name": "Visokonapetostna baterija je priključena"
+      },
+      "climate_running": {
+        "name": "Klimatska naprava deluje"
+      },
+      "hv_soc_low": {
+        "name": "Nizka napolnjenost visokonapetostne baterije"
+      },
+      "fault": {
+        "name": "Napaka"
+      },
+      "plug": {
+        "name": "Polnilni kabel"
+      },
+      "tpms_warn": {
+        "name": "Opozorilo za pnevmatike"
+      },
+      "quiescent_over": {
+        "name": "Presežen dovoljeni mirovni tok"
+      },
+      "tbox_on_backup": {
+        "name": "Enota T-Box se napaja iz rezervne baterije"
+      },
+      "mcu_quiet": {
+        "name": "MCU miruje"
+      },
+      "reset_pending": {
+        "name": "Zahtevana ponastavitev povezanih storitev",
+        "state": {
+          "on": "Da",
+          "off": "Ne"
+        }
+      }
+    },
+    "device_tracker": {
+      "position": {
+        "name": "Lokacija",
+        "state": {
+          "driving": "Vožnja"
+        }
+      }
+    },
+    "climate": {
+      "precon": {
+        "name": "Predklimatizacija"
+      }
+    },
+    "number": {
+      "precon_minutes": {
+        "name": "Trajanje predklimatizacije"
+      },
+      "precon_seat_level": {
+        "name": "Stopnja ogrevanja sedežev med predklimatizacijo"
+      }
+    },
+    "select": {
+      "precon_seats": {
+        "name": "Ogrevanje sedežev med predklimatizacijo",
+        "state": {
+          "off": "Izklopljeno",
+          "driver": "Voznik",
+          "passenger": "Sovoznik",
+          "both": "Oba"
+        }
+      }
+    },
+    "button": {
+      "flash": {
+        "name": "Pomežikni z lučmi"
+      },
+      "horn": {
+        "name": "Hupa"
+      }
+    }
+  },
+  "exceptions": {
+    "precon_not_ready": {
+      "message": "Predklimatizacije trenutno ni mogoče zagnati ({status}). Vozilo mora biti izklopljeno in zaklenjeno, prestavna ročica v položaju P, vse odprtine pa zaprte."
+    },
+    "no_car": {
+      "message": "Nobeno vozilo ADC ni naloženo."
+    },
+    "choose_car": {
+      "message": "Število naloženih vozil je {count}. Izberite vozilo s parametrom config_entry_id."
+    },
+    "command_interval": {
+      "message": "Med ukazi počakajte vsaj {seconds} s."
+    },
+    "broker_disconnected": {
+      "message": "Ni povezave s posrednikom MQTT."
+    },
+    "publish_failed": {
+      "message": "Ukaza ni bilo mogoče poslati (napaka MQTT {code})."
+    },
+    "invalid_temperature": {
+      "message": "Izberite temperaturo od 16 do 32 °C v korakih po 0,5 °C."
+    },
+    "no_seat": {
+      "message": "Izberite vsaj en sedež."
+    },
+    "no_setting": {
+      "message": "Nastavite temperaturo ali izberite ogrevanje sedežev."
+    }
+  },
+  "selector": {
+    "body_command": {
+      "options": {
+        "flash": "Pomežikni z lučmi",
+        "horn": "Hupa"
+      }
+    }
+  }
+}

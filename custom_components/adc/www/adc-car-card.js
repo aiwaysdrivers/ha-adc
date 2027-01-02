@@ -36,7 +36,158 @@ const MODELS = {
 };
 
 const T = {
+  da: {
+    name: "ADC Bil", description: "Se dæktryk, døre, lås og batteriniveau, og styr kabineklimaet.",
+    invalid: "Ugyldig kortopsætning", decrease: "Sænk temperaturen", increase: "Hæv temperaturen",
+    fl: "VF", fr: "HF", rl: "VB", rr: "HB", locked: "Låst", unlocked: "Ulåst", lock_unknown: "Ukendt låsestatus",
+    stand: "Opdateret", offline: "Offline", open: "åben", hood: "Motorhjelm", trunk: "Bagklap", sunroof: "Soltag",
+    door: "Dør", window: "Rude", start: "Start", stop: "Stop", sure_start: "Start nu?", sure_stop: "Stop nu?",
+    precon: "Kabineklima", range: "km", v12: "12 V",
+    retry: "Prøv igen", sending: "Sender …", starting: "Starter …",
+    starting_note: "Bilen er ved at vågne. Klimaanlægget kører endnu ikke.",
+    not_started: "Ikke startet", f_start: "Start mislykkedes", f_run: "Klimastyring afbrudt",
+    f_stop: "Stop mislykkedes", f_set: "Temperaturen blev ikke ændret",
+    no_result: "Intet svar fra bilen. Tjek bilens status.",
+    not_seen: "Start accepteret, men bilen har ikke bekræftet, at klimaanlægget kører.", ran: "Senest afsluttet kl.",
+    pick: "Vælg en ADC-bil i korteditoren.", missing: "Der blev ikke fundet ADC-entiteter for denne enhed.",
+    status: { bereit: "Klar", laeuft: "Klimaanlægget kører", fahrzeug_an: "Bilen er tændt", faehrt: "Kører",
+      nicht_in_p: "Ikke i P", motorhaube_offen: "Motorhjelmen er åben", soc_niedrig: "Lavt batteriniveau",
+      bms_fehler: "Batterifejl", nicht_verriegelt: "Bilen er ikke låst", unbekannt: "Ukendt", offline: "Offline" },
+    vehicle: { Klimatisiert: "Klima aktivt", "Lädt": "Oplader", "Fährt": "Kører", "Schläft": "I dvale", An: "Tændt",
+      Angesteckt: "Tilsluttet", Geparkt: "Parkeret", unbekannt: "Ukendt" },
+    ed: { device: "Bil", view: "Visning", model: "Model", paint: "Farve", tyre_target: "Ønsket dæktryk (bar)",
+      top: "Set ovenfra (dæk, døre og lås)", hero: "Set forfra (batteri og klima)",
+      teal: "Turkis", black: "Sort", white: "Hvid", aubergine: "Aubergine" },
+  },
+  fr: {
+    name: "Voiture ADC",
+    description: "Consultez la pression des pneus, les portes, le verrouillage et la charge de la batterie, et gérez le préconditionnement.",
+    invalid: "Configuration de la carte incorrecte", decrease: "Baisser la température",
+    increase: "Augmenter la température", fl: "AVG", fr: "AVD", rl: "ARG", rr: "ARD", locked: "Verrouillé",
+    unlocked: "Déverrouillé", lock_unknown: "Verrouillage inconnu", stand: "Relevé à", offline: "Hors ligne",
+    open: "ouvert", door_open: "ouverte", hood: "Capot", trunk: "Hayon", sunroof: "Toit ouvrant", door: "Porte", window: "Vitre",
+    start: "Démarrer", stop: "Arrêter", sure_start: "Démarrer maintenant ?", sure_stop: "Arrêter maintenant ?",
+    precon: "Préconditionnement", range: "km", v12: "12 V", retry: "Réessayer", sending: "Envoi…",
+    starting: "Démarrage…",
+    starting_note: "Réveil du véhicule en cours. La climatisation n’est pas encore en marche.",
+    not_started: "Non démarré", f_start: "Échec du démarrage", f_run: "Préconditionnement interrompu",
+    f_stop: "Échec de l’arrêt", f_set: "Température refusée",
+    no_result: "Aucune réponse du véhicule. Vérifiez son état.",
+    not_seen: "Démarrage accepté, mais le véhicule ne confirme pas que la climatisation fonctionne.",
+    ran: "Dernière session terminée à", pick: "Choisissez une voiture ADC dans l’éditeur de carte.",
+    missing: "Aucune entité ADC trouvée pour cet appareil.",
+    status: {
+      bereit: "Prêt", laeuft: "En cours", fahrzeug_an: "Contact mis", faehrt: "En route",
+      nicht_in_p: "Hors position P", motorhaube_offen: "Capot ouvert", soc_niedrig: "Charge trop faible",
+      bms_fehler: "Défaut de batterie", unbekannt: "Inconnu", nicht_verriegelt: "Non verrouillé",
+      offline: "Hors ligne",
+    },
+    vehicle: {
+      Klimatisiert: "Préconditionnement", Lädt: "En charge", Fährt: "En route", Schläft: "En veille",
+      An: "Contact mis", Angesteckt: "Branché", Geparkt: "Stationné", unbekannt: "Inconnu",
+    },
+    ed: {
+      device: "Voiture", view: "Vue", model: "Modèle", paint: "Couleur",
+      tyre_target: "Pression cible des pneus (bar)", top: "Vue de dessus (pneus, portes, verrouillage)",
+      hero: "Vue de face (charge, préconditionnement)", teal: "Turquoise", black: "Noir", white: "Blanc",
+      aubergine: "Aubergine",
+    },
+  },
+  nl: {
+    name: "ADC-auto",
+    description: "Bekijk de bandenspanning, portieren, vergrendeling en het laadniveau en bedien de klimaatregeling.",
+    invalid: "Ongeldige kaartconfiguratie", decrease: "Temperatuur verlagen", increase: "Temperatuur verhogen",
+    fl: "LV", fr: "RV", rl: "LA", rr: "RA", locked: "Vergrendeld", unlocked: "Ontgrendeld",
+    lock_unknown: "Slot onbekend", stand: "Bijgewerkt om", offline: "Offline", open: "open", hood: "Motorkap",
+    trunk: "Achterklep", sunroof: "Schuifdak", door: "Portier", window: "Raam", start: "Starten",
+    stop: "Stoppen", sure_start: "Nu starten?", sure_stop: "Nu stoppen?", precon: "Klimaatregeling",
+    range: "km", v12: "12 V", retry: "Opnieuw starten", sending: "Verzenden …", starting: "Bezig met starten …",
+    starting_note: "De auto wordt gewekt. De klimaatregeling is nog niet actief.", not_started: "Niet gestart",
+    f_start: "Starten mislukt", f_run: "Klimaatregeling afgebroken", f_stop: "Stoppen mislukt",
+    f_set: "Temperatuur niet geaccepteerd",
+    no_result: "Geen antwoord van de auto. Controleer de status van de auto.",
+    not_seen: "Gestart, maar de auto meldt niet dat de klimaatregeling actief is.",
+    ran: "Laatste sessie beëindigd om", pick: "Kies een ADC-auto in de kaarteditor.",
+    missing: "Geen ADC-entiteiten gevonden voor dit apparaat.",
+    status: {
+      bereit: "Gereed", laeuft: "Actief", fahrzeug_an: "Auto aan", faehrt: "Rijdt", nicht_in_p: "Niet in P",
+      motorhaube_offen: "Motorkap open", soc_niedrig: "Laadniveau te laag", bms_fehler: "Accustoring",
+      unbekannt: "Onbekend", nicht_verriegelt: "Niet vergrendeld", offline: "Offline",
+    },
+    vehicle: {
+      Klimatisiert: "Klimaatregeling", Lädt: "Laden", Fährt: "Rijdt", Schläft: "In slaapstand", An: "Aan",
+      Angesteckt: "Aangesloten", Geparkt: "Geparkeerd", unbekannt: "Onbekend",
+    },
+    ed: {
+      device: "Auto", view: "Weergave", model: "Model", paint: "Lakkleur",
+      tyre_target: "Gewenste bandenspanning (bar)", top: "Bovenaanzicht (banden, portieren, slot)",
+      hero: "Vooraanzicht (laadniveau, klimaatregeling)", teal: "Turkoois", black: "Zwart", white: "Wit",
+      aubergine: "Aubergine",
+    },
+  },
+  sl: {
+    name: "Vozilo ADC",
+    description: "Spremljajte tlak v pnevmatikah, vrata, ključavnico in napolnjenost baterije ter upravljajte predklimatizacijo.",
+    invalid: "Neveljavne nastavitve kartice", decrease: "Znižaj temperaturo", increase: "Zvišaj temperaturo",
+    fl: "SL", fr: "SD", rl: "ZL", rr: "ZD", locked: "Zaklenjeno", unlocked: "Odklenjeno",
+    lock_unknown: "Stanje ključavnice ni znano", stand: "Posodobljeno", offline: "Brez povezave",
+    open: "odprta", hood_open: "odprt", hood: "Pokrov motorja", trunk: "Prtljažna vrata", sunroof: "Strešno okno", door: "Vrata",
+    window: "Okno", start: "Zaženi", stop: "Ustavi", sure_start: "Zaženem zdaj?", sure_stop: "Ustavim zdaj?",
+    precon: "Predklimatizacija", range: "km", v12: "12 V", retry: "Zaženi znova", sending: "Pošiljanje …",
+    starting: "Zagon …", starting_note: "Vozilo se prebuja. Klimatska naprava še ne deluje.",
+    not_started: "Ni zagnano", f_start: "Zagon ni uspel", f_run: "Predklimatizacija je bila prekinjena",
+    f_stop: "Zaustavitev ni uspela", f_set: "Temperatura ni bila sprejeta",
+    no_result: "Vozilo ni vrnilo rezultata. Preverite njegovo stanje.",
+    not_seen: "Zagon je potrjen, vendar vozilo ne sporoča, da klimatska naprava deluje.",
+    ran: "Zadnje delovanje se je končalo ob", pick: "V urejevalniku kartice izberite vozilo ADC.",
+    missing: "Za to napravo ni bilo mogoče najti entitet ADC.",
+    status: {
+      bereit: "Pripravljeno", laeuft: "Deluje", fahrzeug_an: "Vozilo je vklopljeno", faehrt: "Vožnja",
+      nicht_in_p: "Prestavna ročica ni v položaju P", motorhaube_offen: "Pokrov motorja je odprt",
+      soc_niedrig: "Prenizka napolnjenost baterije", bms_fehler: "Okvara baterije", unbekannt: "Neznano",
+      nicht_verriegelt: "Vozilo ni zaklenjeno", offline: "Brez povezave",
+    },
+    vehicle: {
+      Klimatisiert: "Predklimatizacija", Lädt: "Polnjenje", Fährt: "Vožnja", Schläft: "V mirovanju",
+      An: "Vklopljeno", Angesteckt: "Priključeno", Geparkt: "Parkirano", unbekannt: "Neznano",
+    },
+    ed: {
+      device: "Vozilo", view: "Pogled", model: "Model", paint: "Barva",
+      tyre_target: "Ciljni tlak v pnevmatikah (bar)", top: "Od zgoraj (pnevmatike, vrata, ključavnica)",
+      hero: "Od spredaj (napolnjenost baterije, predklimatizacija)", teal: "Turkizna", black: "Črna",
+      white: "Bela", aubergine: "Barva jajčevca",
+    },
+  },
+  he: {
+    name: "רכב ADC", description: "הצגת לחץ האוויר בצמיגים, מצב הדלתות, הנעילה ורמת הטעינה ושליטה במיזוג מראש.",
+    invalid: "הגדרת הכרטיס אינה תקינה", decrease: "הורדת הטמפרטורה", increase: "העלאת הטמפרטורה", fl: "ק״ש",
+    fr: "ק״י", rl: "א״ש", rr: "א״י", locked: "נעול", unlocked: "לא נעול", lock_unknown: "מצב נעילה לא ידוע",
+    stand: "עדכון", offline: "לא מחובר", open: "פתוח", door_open: "פתוחה", trunk_open: "פתוחה", hood: "מכסה מנוע", trunk: "דלת תא המטען",
+    sunroof: "חלון גג", door: "דלת", window: "חלון", start: "הפעלה", stop: "עצירה", sure_start: "להפעיל עכשיו?",
+    sure_stop: "לעצור עכשיו?", precon: "מיזוג מראש", range: "ק״מ", v12: "12 V", retry: "ניסיון נוסף",
+    sending: "שולח…", starting: "מפעיל…", starting_note: "הרכב מתעורר. המיזוג עדיין אינו פועל.",
+    not_started: "לא הופעל", f_start: "ההפעלה נכשלה", f_run: "המיזוג מראש הופסק", f_stop: "העצירה נכשלה",
+    f_set: "הטמפרטורה לא התקבלה", no_result: "לא התקבלה תוצאה מהרכב. בדקו את מצבו.",
+    not_seen: "ההפעלה אושרה אך הרכב אינו מדווח שהמיזוג פועל.", ran: "הפעולה האחרונה הסתיימה בשעה",
+    pick: "בחרו רכב ADC בעורך הכרטיס.", missing: "לא נמצאו ישויות ADC עבור מכשיר זה.",
+    status: {
+      bereit: "מוכן", laeuft: "פעיל", fahrzeug_an: "הרכב פועל", faehrt: "בנסיעה", nicht_in_p: "לא במצב חניה",
+      motorhaube_offen: "מכסה המנוע פתוח", soc_niedrig: "רמת הטעינה נמוכה מדי", bms_fehler: "תקלה בסוללה",
+      unbekannt: "לא ידוע", nicht_verriegelt: "לא נעול", offline: "לא מחובר",
+    },
+    vehicle: {
+      Klimatisiert: "מיזוג מראש", Lädt: "בטעינה", Fährt: "בנסיעה", Schläft: "במצב שינה", An: "מופעל",
+      Angesteckt: "מחובר לטעינה", Geparkt: "חונה", unbekannt: "לא ידוע",
+    },
+    ed: {
+      device: "רכב", view: "תצוגה", model: "דגם", paint: "צבע", tyre_target: "לחץ אוויר רצוי בצמיגים (בר)",
+      top: "מבט מלמעלה (צמיגים, דלתות ונעילה)", hero: "מבט מלפנים (טעינה ומיזוג מראש)", teal: "טורקיז",
+      black: "שחור", white: "לבן", aubergine: "חציל",
+    },
+  },
   de: {
+    name: "ADC Auto", description: "Das ADC-Auto mit Werten am Fahrzeugbild — Reifen, Türen, Schloss, Ladestand, Vorklimatisierung.",
+    invalid: "Ungültige Kartenkonfiguration", decrease: "Temperatur senken", increase: "Temperatur erhöhen",
     fl: "VL", fr: "VR", rl: "HL", rr: "HR", locked: "Verriegelt", unlocked: "Entriegelt", lock_unknown: "Schloss ?",
     stand: "Stand", offline: "Offline", open: "offen", hood: "Motorhaube", trunk: "Heckklappe", sunroof: "Schiebedach",
     door: "Tür", window: "Fenster", start: "Starten", stop: "Stoppen", sure_start: "Wirklich starten?",
@@ -58,6 +209,8 @@ const T = {
       teal: "Türkis", black: "Schwarz", white: "Weiß", aubergine: "Aubergine" },
   },
   en: {
+    name: "ADC Car", description: "View tyre pressure, doors, lock and battery level, and control preconditioning.",
+    invalid: "Invalid card configuration", decrease: "Decrease temperature", increase: "Increase temperature",
     fl: "FL", fr: "FR", rl: "RL", rr: "RR", locked: "Locked", unlocked: "Unlocked", lock_unknown: "Lock ?",
     stand: "As of", offline: "Offline", open: "open", hood: "Bonnet", trunk: "Tailgate", sunroof: "Sunroof",
     door: "Door", window: "Window", start: "Start", stop: "Stop", sure_start: "Start now?", sure_stop: "Stop now?",
@@ -82,24 +235,28 @@ const T = {
   },
 };
 
-const PAINT_LABEL = { teal: "Türkis · Teal", black: "Schwarz · Black", white: "Weiß · White", aubergine: "Aubergine" };
-
 const C = { ok: "#3ED598", warn: "#F4B740", danger: "#FF5A4E", teal: "#00CFB4", grey: "#5E6874",
   surface: "#16191F", surface2: "#1E232B", line: "#2A2F38", hi: "#F2F4F6", mid: "#9BA6B2" };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const lang = (hass) => ((hass?.locale?.language || hass?.language || "en").startsWith("de") ? "de" : "en");
+// The card picker and static editor schema have no hass instance.
+function lang(hass) {
+  const language = hass?.locale?.language || hass?.language || document.documentElement.lang || "en";
+  const base = language.toLowerCase().split(/[-_]/)[0];
+  return Object.hasOwn(T, base) ? base : "en";
+}
 
 class AdcCarCard extends HTMLElement {
   static getConfigForm() {
+    const labels = T[lang()].ed;
     return {
       schema: [
         { name: "device", required: true, selector: { device: { filter: { integration: "adc" } } } },
         { name: "view", selector: { select: { mode: "dropdown", options: [
-          { value: "top", label: "Von oben · From above" }, { value: "hero", label: "Front · Front view" }] } } },
+          { value: "top", label: labels.top }, { value: "hero", label: labels.hero }] } } },
         { type: "grid", name: "", schema: [
           { name: "model", selector: { select: { mode: "dropdown", options: [{ value: "u5", label: "Aiways U5" }] } } },
-          { name: "paint", selector: { select: { mode: "dropdown", options: MODELS.u5.paints.map((p) => ({ value: p, label: PAINT_LABEL[p] || p })) } } },
+          { name: "paint", selector: { select: { mode: "dropdown", options: MODELS.u5.paints.map((p) => ({ value: p, label: labels[p] || p })) } } },
         ] },
         { name: "tyre_target", selector: { number: { min: 1.5, max: 3.5, step: 0.05, mode: "box", unit_of_measurement: "bar" } } },
       ],
@@ -113,7 +270,7 @@ class AdcCarCard extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config) throw new Error("invalid configuration");
+    if (!config) throw new Error(T[lang(this._hass)].invalid);
     this._config = { view: "top", model: "u5", paint: "teal", tyre_target: 2.5, ...config };
     this._key = null;
     if (this._hass) this._render();
@@ -226,7 +383,7 @@ class AdcCarCard extends HTMLElement {
   /** What became of the last precondition command, for the button area: null or
    *  {kind: "wait" | "fail" | "warn" | "done", word, title, note}. "Running" is only said once the car reports it. */
   _outcome(t, gate) {
-    if (this._error) return { kind: "fail", word: this._errorStart ? t.not_started : null, title: this._errorTitle || t.f_start, note: this._error };
+    if (this._error) return { kind: "fail", word: this._errorStart ? t.not_started : null, title: t[this._errorTitle] || t.f_start, note: this._error };
     if (this._sending) return { kind: "wait", word: t.sending, title: t.sending, note: "" };
     const st = this._s("sensor", "precon_result");
     const at = st ? st.attributes.ts_ms || Date.parse(st.last_changed) : NaN;
@@ -265,7 +422,7 @@ class AdcCarCard extends HTMLElement {
     const online = this._s("binary_sensor", "online")?.state === "on";
     const standCol = !online ? C.grey : stale ? C.warn : C.mid;
     return `<div class="hdr">${extra}<span class="stand" style="color:${standCol}" data-more="sensor.${this._p}_last_update">
-      ${online ? "" : `<span class="dot" style="background:${C.grey}"></span>${esc(t.offline)} · `}${esc(t.stand)} ${esc(this._standText())}</span></div>`;
+      ${online ? "" : `<span class="dot" style="background:${C.grey}"></span>${esc(t.offline)} · `}${esc(t.stand)} <bdi dir="ltr">${esc(this._standText())}</bdi></span></div>`;
   }
 
   _top(t) {
@@ -289,7 +446,8 @@ class AdcCarCard extends HTMLElement {
         const [x, y] = m.spots[k];
         marks.push(`<span class="mark" style="left:${x * 100}%;top:${y * 100}%;background:${C.danger}"></span>`);
         const name = k.startsWith("door_") ? `${t.door} ${t[k.slice(5)]}` : t[k];
-        chips.push(`<span class="chip" style="border-color:${C.danger}99;color:${C.danger}" data-more="binary_sensor.${this._p}_${k}">${esc(name)} ${esc(t.open)}</span>`);
+        const open = k.startsWith("door_") ? t.door_open : t[k + "_open"];
+        chips.push(`<span class="chip" style="border-color:${C.danger}99;color:${C.danger}" data-more="binary_sensor.${this._p}_${k}">${esc(name)} ${esc(open ?? t.open)}</span>`);
       }
     }
     for (const k of ["window_fl", "window_fr", "window_rl", "window_rr", "sunroof"]) {
@@ -298,7 +456,7 @@ class AdcCarCard extends HTMLElement {
         const [x, y] = m.spots[k];
         marks.push(`<span class="mark small" style="left:${x * 100}%;top:${y * 100}%;background:${C.warn}"></span>`);
         const name = k === "sunroof" ? t.sunroof : `${t.window} ${t[k.slice(7)]}`;
-        chips.push(`<span class="chip" style="border-color:${C.warn}99;color:${C.warn}" data-more="sensor.${this._p}_${k}">${esc(name)} ${esc(this._fmt(pct, 0))} %</span>`);
+        chips.push(`<span class="chip" style="border-color:${C.warn}99;color:${C.warn}" data-more="sensor.${this._p}_${k}">${esc(name)} <bdi dir="ltr">${esc(this._fmt(pct, 0))} %</bdi></span>`);
       }
     }
     const wheelDots = [["fl", 0, 0], ["fr", 1, 0], ["rl", 0, 1], ["rr", 1, 1]].map(([w, xi, yi]) =>
@@ -353,9 +511,9 @@ class AdcCarCard extends HTMLElement {
     const box = out ? `<div class="out ${out.kind}" role="${out.kind === "fail" ? "alert" : "status"}" data-more="sensor.${this._p}_precon_result">
           <ha-icon icon="${icon}"></ha-icon><div><b>${esc(out.title)}</b>${out.note ? `<span>${esc(out.note)}</span>` : ""}</div></div>` : "";
     const temp = climate ? `<div class="temp">
-        <button class="pm" data-act="minus" aria-label="-">−</button>
+        <button class="pm" data-act="minus" aria-label="${esc(t.decrease)}">−</button>
         <span data-more="climate.${this._p}_precon">${esc(this._fmt(target, 1))} °C</span>
-        <button class="pm" data-act="plus" aria-label="+">+</button></div>` : "";
+        <button class="pm" data-act="plus" aria-label="${esc(t.increase)}">+</button></div>` : "";
     return `${this._header(t, `<span class="word" data-more="sensor.${this._p}_vehicle_status">${esc(t.vehicle[status] ?? status ?? "–")}</span>`)}
       <div class="hero">
         <div class="ring" style="--p:${pct};--c:${ringCol}" data-more="sensor.${this._p}_hv_soc">
@@ -401,10 +559,9 @@ class AdcCarCard extends HTMLElement {
       try {
         await this._hass.callService("climate", svc, { entity_id, ...data });
       } catch (e) {
-        const t = T[lang(this._hass)];
         this._error = e?.message || String(e);
         this._errorStart = start;
-        this._errorTitle = start ? t.f_start : svc === "turn_off" ? t.f_stop : t.f_set;
+        this._errorTitle = start ? "f_start" : svc === "turn_off" ? "f_stop" : "f_set";
       }
       this._sending = false;
       this._key = null;
@@ -435,13 +592,15 @@ const CSS = `
     color: var(--primary-text-color, ${C.hi}); overflow: hidden; }
   .msg { color: var(--secondary-text-color, ${C.mid}); padding: 12px 4px; }
   .hdr { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:30px; margin-bottom:6px; }
-  .stand { font-size: 12px; cursor:pointer; white-space:nowrap; margin-left:auto; }
-  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+  .stand { font-size: 12px; cursor:pointer; white-space:nowrap; margin-inline-start:auto; }
+  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-inline-end:5px; vertical-align:middle; }
   .word { font-size: 20px; font-weight: 700; letter-spacing: .2px; cursor:pointer; }
   .chip { display:inline-flex; align-items:center; gap:5px; padding: 4px 10px; border:1px solid; border-radius: 999px;
     font-size: 12.5px; font-weight: 600; background: ${C.surface2}; cursor:pointer; white-space:nowrap; }
   .chip ha-icon { --mdc-icon-size: 16px; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:10px; }
+  /* Inherit the dashboard direction except for physical positions and numeric scales. */
+  .top, .nums, .temp, .v12 { direction:ltr; unicode-bidi:isolate; }
   .top { display:grid; grid-template-columns: 1fr clamp(112px, 34%, 220px) 1fr; gap: 10px; align-items:stretch; }
   .car { position:relative; aspect-ratio: var(--aspect); cursor:pointer; }
   .car img { width:100%; height:100%; object-fit:contain; display:block; filter: drop-shadow(0 8px 18px rgba(0,0,0,.55)); }
@@ -508,8 +667,9 @@ if (!customElements.get("adc-car-card")) {
   customElements.define("adc-car-card", AdcCarCard);
   window.customCards = window.customCards || [];
   window.customCards.push({
-    type: "adc-car-card", name: "ADC Auto", preview: true,
-    description: "Das ADC-Auto mit Werten am Fahrzeugbild — Reifen, Türen, Schloss, Ladestand, Vorklimatisierung.",
+    type: "adc-car-card", preview: true,
+    get name() { return T[lang()].name; },
+    get description() { return T[lang()].description; },
     documentationURL: "https://github.com/aiwaysdrivers/ha-adc",
   });
   console.info(`%c ADC-CAR-CARD %c ${VERSION} `, "background:#00CFB4;color:#04201C;font-weight:700", "background:#16191F;color:#F2F4F6");

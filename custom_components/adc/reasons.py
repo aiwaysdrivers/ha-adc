@@ -7,6 +7,94 @@ last known state), not as the cause.
 from __future__ import annotations
 
 _TEXT = {
+    "da": {
+        "not_locked": "Bilen er ikke låst",
+        "not_armed": "Alarmen er endnu ikke aktiveret",
+        "closure_open": "En dør eller bagklappen er åben",
+        "window_not_closed": "En rude er ikke lukket",
+        "bcm_refused": "Bilen afviste kommandoen",
+        "not_confirmed": "Bilen accepterede ikke kommandoen – det skyldes ofte, at den ikke er låst",
+        "not_confirmed_locked": "Bilen accepterede ikke kommandoen",
+        "not_confirmed_unlocked": "Bilen accepterede ikke kommandoen – den var ulåst ved seneste opdatering",
+        "start_failed": "Startkommandoen blev ikke sendt – prøv igen",
+        "step_failed": "Et trin mislykkedes",
+        "lost_sight": "Der kommer ikke længere data fra bilen – status er ukendt",
+        "no_answer": "Intet svar fra bilen",
+        "role": "Home Assistant har ikke tilladelse",
+        "rate_limited": "For mange kommandoer – prøv igen senere",
+        "busy": "Bilens T-Box er optaget",
+        "e2e_required": "Home Assistant skal parres igen",
+        "not_enabled": "Ikke aktiveret på denne T-Box",
+        "DriverOn": "Bilen er tændt", "SessionActive": "Allerede i gang", "NotInPark": "Ikke i P", "Moving": "Kører",
+        "BonnetOpen": "Motorhjelmen er åben", "HvSocLow": "Lavt batteriniveau", "Fault": "Fejl på bilen",
+        "DcdcLvLow": "Spændingen på 12 V-batteriet er for lav",
+    },
+    "fr": {
+        "not_locked": "Véhicule non verrouillé", "not_armed": "Alarme pas encore activée",
+        "closure_open": "Une porte ou le hayon est ouvert", "window_not_closed": "Une vitre n’est pas fermée",
+        "bcm_refused": "Commande refusée par le véhicule",
+        "not_confirmed": "Commande non acceptée par le véhicule – souvent parce qu’il n’est pas verrouillé",
+        "not_confirmed_locked": "Commande non acceptée par le véhicule",
+        "not_confirmed_unlocked": "Commande non acceptée par le véhicule – déverrouillé au dernier relevé",
+        "start_failed": "Commande de démarrage non envoyée – réessayez", "step_failed": "Échec d’une étape",
+        "lost_sight": "Plus de données du véhicule – état inconnu", "no_answer": "Aucune réponse du véhicule",
+        "role": "Home Assistant n’est pas autorisé à effectuer cette action",
+        "rate_limited": "Trop de commandes – réessayez plus tard", "busy": "T-Box occupée",
+        "e2e_required": "Home Assistant doit être appairé à nouveau",
+        "not_enabled": "Fonction non activée sur cette T-Box", "DriverOn": "Contact mis",
+        "SessionActive": "Déjà en cours", "NotInPark": "Hors position P", "Moving": "En route",
+        "BonnetOpen": "Capot ouvert", "HvSocLow": "Charge trop faible", "Fault": "Défaut du véhicule",
+        "DcdcLvLow": "Tension de la batterie 12 V trop faible",
+    },
+    "nl": {
+        "not_locked": "Auto niet vergrendeld", "not_armed": "Alarm nog niet ingeschakeld",
+        "closure_open": "Een portier of de achterklep staat open",
+        "window_not_closed": "Een raam is niet gesloten", "bcm_refused": "Geweigerd door de auto",
+        "not_confirmed": "Auto heeft de opdracht niet geaccepteerd – vaak is de auto niet vergrendeld",
+        "not_confirmed_locked": "Auto heeft de opdracht niet geaccepteerd",
+        "not_confirmed_unlocked": "Auto heeft de opdracht niet geaccepteerd – laatst bekende status was ontgrendeld",
+        "start_failed": "Startopdracht niet verzonden – probeer het opnieuw",
+        "step_failed": "Een stap is mislukt", "lost_sight": "Geen gegevens meer van de auto – status onbekend",
+        "no_answer": "Geen antwoord van de auto", "role": "Home Assistant heeft geen toestemming",
+        "rate_limited": "Te veel opdrachten – probeer het later opnieuw", "busy": "T-Box bezig",
+        "e2e_required": "Home Assistant moet opnieuw worden gekoppeld",
+        "not_enabled": "Niet ingeschakeld op deze T-Box", "DriverOn": "Auto aan", "SessionActive": "Al actief",
+        "NotInPark": "Niet in P", "Moving": "Rijdt", "BonnetOpen": "Motorkap open",
+        "HvSocLow": "Laadniveau te laag", "Fault": "Storing in de auto", "DcdcLvLow": "12V-spanning te laag",
+    },
+    "sl": {
+        "not_locked": "Vozilo ni zaklenjeno", "not_armed": "Alarm še ni aktiviran",
+        "closure_open": "Odprta so vrata vozila ali prtljažnika", "window_not_closed": "Eno od oken ni zaprto",
+        "bcm_refused": "Vozilo je zavrnilo ukaz",
+        "not_confirmed": "Vozilo ni sprejelo ukaza – pogosto zato, ker ni zaklenjeno",
+        "not_confirmed_locked": "Vozilo ni sprejelo ukaza",
+        "not_confirmed_unlocked": "Vozilo ni sprejelo ukaza – ob zadnji posodobitvi je bilo odklenjeno",
+        "start_failed": "Ukaz za zagon ni bil poslan – poskusite znova",
+        "step_failed": "Eden od korakov ni uspel",
+        "lost_sight": "Vozilo ne pošilja več podatkov – stanje ni znano", "no_answer": "Vozilo se ne odziva",
+        "role": "Home Assistant nima dovoljenja", "rate_limited": "Preveč ukazov – poskusite znova pozneje",
+        "busy": "Enota T-Box je zasedena", "e2e_required": "Home Assistant je treba znova seznaniti",
+        "not_enabled": "Na tej enoti T-Box ni omogočeno", "DriverOn": "Vozilo je vklopljeno",
+        "SessionActive": "Že deluje", "NotInPark": "Prestavna ročica ni v položaju P", "Moving": "Vožnja",
+        "BonnetOpen": "Pokrov motorja je odprt", "HvSocLow": "Prenizka napolnjenost baterije",
+        "Fault": "Napaka na vozilu", "DcdcLvLow": "Prenizka napetost 12-voltnega akumulatorja",
+    },
+    "he": {
+        "not_locked": "הרכב אינו נעול", "not_armed": "מערכת האזעקה טרם נדרכה",
+        "closure_open": "דלת או דלת תא המטען פתוחה", "window_not_closed": "אחד החלונות אינו סגור",
+        "bcm_refused": "הרכב דחה את הפקודה",
+        "not_confirmed": "הרכב לא קיבל את הפקודה. לעיתים קרובות הסיבה היא שהרכב אינו נעול",
+        "not_confirmed_locked": "הרכב לא קיבל את הפקודה",
+        "not_confirmed_unlocked": "הרכב לא קיבל את הפקודה. בעדכון האחרון הרכב לא היה נעול",
+        "start_failed": "פקודת ההפעלה לא נשלחה. נסו שוב", "step_failed": "אחד השלבים נכשל",
+        "lost_sight": "הנתונים מהרכב הפסיקו להגיע ומצבו לא ידוע", "no_answer": "אין תשובה מהרכב",
+        "role": "אין ל־Home Assistant הרשאה לפעולה זו",
+        "rate_limited": "נשלחו יותר מדי פקודות. נסו שוב מאוחר יותר", "busy": "ה־T-Box עסוק",
+        "e2e_required": "יש לצמד מחדש את Home Assistant", "not_enabled": "הפעולה אינה מופעלת ב־T-Box הזה",
+        "DriverOn": "הרכב פועל", "SessionActive": "כבר פועל", "NotInPark": "לא במצב חניה", "Moving": "בנסיעה",
+        "BonnetOpen": "מכסה המנוע פתוח", "HvSocLow": "רמת הטעינה נמוכה מדי", "Fault": "תקלה ברכב",
+        "DcdcLvLow": "מתח מצבר 12 וולט נמוך מדי",
+    },
     "de": {
         "not_locked": "Auto nicht verriegelt",
         "not_armed": "Alarmanlage noch nicht scharf",
@@ -54,6 +142,11 @@ _TEXT = {
 }
 
 
+def language_code(language: str | None) -> str:
+    """Use the base language for regional variants such as da-DK."""
+    return (language or "en").lower().replace("_", "-").split("-", 1)[0]
+
+
 def _key(reason: str) -> str:
     """`refused: Fault("x", 1)` → Fault · `lost_sight: MaxTime` → lost_sight · `busy_hold` → busy · else as it is."""
     head, _, tail = reason.partition(": ")
@@ -74,7 +167,7 @@ def text(result: dict, language: str | None, unlocked: bool | None = None) -> st
         return None
     if not reason:
         return None
-    words = _TEXT["de" if (language or "").lower().startswith("de") else "en"]
+    words = _TEXT.get(language_code(language), _TEXT["en"])
     key = _key(str(reason))
     if key == "not_confirmed":
         if result.get("cmd") != "precon.start" or unlocked is False:

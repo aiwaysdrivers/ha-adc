@@ -1,4 +1,4 @@
-"""The texts people see: en.json and de.json carry the same keys and
+"""The texts people see: all languages carry the same keys and
 placeholders; every error key the code can produce has a text; the entity names match the code (tools/gen_translations.py
 wrote them); every service has a name. Plain file checks — no Home Assistant needed, collected with the HA tests."""
 from __future__ import annotations
@@ -13,6 +13,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 ADC = ROOT / "custom_components" / "adc"
+LANGUAGES = tuple(path.stem for path in (ADC / "translations").glob("*.json"))
 
 
 def load(lang: str) -> dict:
@@ -38,11 +39,13 @@ def generator():
 
 
 def test_same_keys_and_placeholders() -> None:
-    en, de = leaves(load("en")), leaves(load("de"))
-    assert set(en) == set(de), (sorted(set(en) - set(de)), sorted(set(de) - set(en)))
-    for key, text in en.items():
-        assert set(re.findall(r"\{(\w+)\}", text)) == set(re.findall(r"\{(\w+)\}", de[key])), key
-        assert de[key].strip(), key
+    en = leaves(load("en"))
+    for lang in LANGUAGES:
+        translated = leaves(load(lang))
+        assert en.keys() == translated.keys(), lang
+        for key, text in en.items():
+            assert set(re.findall(r"\{(\w+)\}", text)) == set(re.findall(r"\{(\w+)\}", translated[key])), (lang, key)
+            assert translated[key].strip(), (lang, key)
 
 
 def test_every_error_key_has_a_text() -> None:
@@ -51,20 +54,21 @@ def test_every_error_key_has_a_text() -> None:
     used |= {"cannot_connect", "invalid_auth", "no_answer", "rsp_topic_denied", "login_check", "invalid_key"}
     used -= {"setup_text", "setup_parse", "setup_base", "unit_id", "enrol_car", "enrol_user", "enrol_topic",
              "unit_topic", "unit_pub", "acct_of"}                 # names in the code that are no error keys
-    for lang in ("en", "de"):
+    for lang in LANGUAGES:
         errors = load(lang)["config"]["error"]
         assert not used - set(errors), (lang, sorted(used - set(errors)))
 
 
 def test_entity_names_match_the_code() -> None:
     gen = generator()
-    for lang in ("en", "de"):
+    assert set(LANGUAGES) == {"en", *gen.NAMES}
+    for lang in LANGUAGES:
         assert load(lang)["entity"] == gen.section(lang), f"run tools/gen_translations.py ({lang})"
 
 
 def test_position_hint_and_services() -> None:
     services = yaml.safe_load((ADC / "services.yaml").read_text())
-    for lang in ("en", "de"):
+    for lang in LANGUAGES:
         t = load(lang)
         assert "{name}" in t["issues"]["position_off"]["title"]
         # exactly what __init__.py's reset_notice passes
@@ -74,13 +78,15 @@ def test_position_hint_and_services() -> None:
             assert set(re.findall(r"\{(\w+)\}", t["issues"][issue]["title"] + t["issues"][issue]["description"])) \
                 == {"name"}, (lang, issue)
         assert set(t["services"]) == set(services), lang
+        command = services["body_command"]["fields"]["command"]["selector"]["select"]
+        assert set(t["selector"][command["translation_key"]]["options"]) == set(command["options"]), lang
         for name, spec in services.items():
             assert set(t["services"][name].get("fields", {})) == set((spec or {}).get("fields", {})), (lang, name)
 
 
 def test_texts_pass_home_assistants_own_rules() -> None:
     """What hassfest checks in every text: no HTML, no web address, no quoted placeholder, no space at the ends."""
-    for lang in ("en", "de"):
+    for lang in LANGUAGES:
         for key, text in leaves(load(lang)).items():
             assert not re.search(r"<[a-z].*?>", text, re.IGNORECASE), (lang, key)
             assert "://" not in text and "www." not in text, (lang, key)

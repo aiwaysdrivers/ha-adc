@@ -79,6 +79,15 @@ async def test_entities_and_defaults(hass: HomeAssistant, paho) -> None:  # noqa
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_invalid_seat_action_is_translatable(hass: HomeAssistant, paho) -> None:  # noqa: F811
+    unit, entry, _ = await setup_car(hass, paho)
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(DOMAIN, "seat_off", {"seat_driver": False, "seat_passenger": False}, blocking=True)
+    assert err.value.translation_key == "no_seat"
+    assert not sent(unit, "seat.off")
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_precon_gate_refuses_with_the_reason(hass: HomeAssistant, paho) -> None:  # noqa: F811
     """Never start what the car cannot accept — the reason in HA's language, nothing sent."""
     hass.config.language = "de"

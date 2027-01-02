@@ -1,0 +1,597 @@
+{
+  "config": {
+    "step": {
+      "setup": {
+        "title": "Ajouter une voiture (ADC)",
+        "description": "Dans la voiture, ouvrez **Paramètres › Connexion › T-Box › Ajouter un appareil › Home Assistant**. Saisissez le code de 12 caractères qui s’affiche, par exemple `XXXX-XXXX-XXXX`. Les tirets et la casse n’ont pas d’importance. Ce code est valable 10 minutes et ne peut servir qu’une fois.\n\nVous pouvez aussi coller la chaîne de configuration de l’application ADC (elle commence par `ADCS1:`) ou le texte du code QR de la voiture (il commence par `OAE1:`). Gardez ces informations confidentielles jusqu’à leur utilisation. Quiconque les possède peut effectuer l’appairage.",
+        "data": {
+          "setup": "Code"
+        }
+      },
+      "confirm": {
+        "title": "Confirmer la T-Box",
+        "description": "T-Box détectée avec l’identifiant **{unit}** (véhicule `{vehicle}`, rôle {role}).\n\nComparez cet identifiant à celui de la T-Box affiché dans la voiture (sous le code) ou dans l’application. Ne poursuivez l’appairage que s’ils sont identiques. Si la voiture est déjà configurée, son entrée utilisera ce nouvel appairage et conservera ses entités.",
+        "data": {
+          "name": "Nom de la voiture"
+        }
+      },
+      "hmac": {
+        "title": "Identifiants du courtier et clé de commande (développeurs)",
+        "description": "Ce formulaire s’ouvre en saisissant « hmac » dans le champ du code. Il est destiné aux développeurs qui utilisent une T-Box sans propriétaire. Les sujets MQTT de la voiture suivent le format `oa/v1/OWNER/VEHICLE/…`. Saisissez la clé de commande partagée de la voiture au format hexadécimal. Elle est enregistrée uniquement dans Home Assistant. Une T-Box associée à un propriétaire refuse toutes les commandes envoyées de cette manière.",
+        "data": {
+          "name": "Nom de la voiture",
+          "host": "Hôte du courtier MQTT",
+          "port": "Port du courtier (TLS)",
+          "username": "Nom d’utilisateur de l’expéditeur auprès du courtier (et non celui de la voiture)",
+          "password": "Mot de passe du courtier",
+          "owner": "Identifiant du propriétaire",
+          "vehicle": "Identifiant du véhicule",
+          "hmac_key": "Clé de commande (hexadécimale)"
+        }
+      }
+    },
+    "error": {
+      "setup_prefix": "La valeur saisie ne correspond ni à un code de la voiture ni à une chaîne de configuration (ADCS1: / OAE1:).",
+      "setup_damaged": "La chaîne de configuration est endommagée ou incomplète. Copiez-la à nouveau.",
+      "setup_version": "Cette chaîne de configuration provient d’une version plus récente. Mettez à jour l’intégration ADC.",
+      "setup_code": "Le code de la chaîne de configuration contient une erreur de saisie (le caractère de contrôle ne correspond pas). Copiez à nouveau la chaîne.",
+      "setup_expired": "Ce code a expiré. Générez-en un nouveau dans la voiture ou dans l’application.",
+      "cannot_connect": "Impossible de se connecter au courtier MQTT via TLS.",
+      "invalid_auth": "Le courtier a refusé le nom d’utilisateur ou le mot de passe.",
+      "unit_topic_denied": "Le courtier n’autorise pas ce compte à lire les sujets MQTT de la voiture.",
+      "unit_not_found": "Aucune T-Box portant ce numéro ne s’est annoncée auprès du courtier. Ce code correspond-il bien à cette voiture ?",
+      "unit_key_mismatch": "La clé fournie par le courtier ne correspond pas à cet identifiant de T-Box. L’appairage a été refusé et rien n’a été envoyé.",
+      "rsp_topic_denied": "Le courtier n’autorise pas ce compte à recevoir les réponses de la T-Box.",
+      "no_answer": "La T-Box n’a pas répondu dans les 30 secondes. Elle est peut-être hors ligne. Réessayez. Toute réponse tardive sera conservée pour cet appairage.",
+      "enrol_mac": "La T-Box a refusé le code. Après cinq tentatives infructueuses, elle supprime le code. Générez-en alors un nouveau dans la voiture.",
+      "enrol_no_code": "La T-Box n’a plus de code en attente. Le code a été utilisé ou remplacé. Générez-en un nouveau dans la voiture.",
+      "enrol_code_expired": "Le code a expiré sur la T-Box. Générez-en un nouveau dans la voiture.",
+      "enrol_unclaimed": "Cette T-Box n’a pas encore de propriétaire. Le propriétaire doit d’abord l’enregistrer depuis son téléphone.",
+      "enrol_refused": "La T-Box a refusé l’appairage ({why}).",
+      "invalid_key": "La clé doit être au format hexadécimal et comporter au moins 32 octets (64 caractères).",
+      "acct_pending": "L’appairage avec la T-Box a réussi, mais le serveur n’a pas encore créé le compte de Home Assistant. Réessayez dans un instant. Le code ne sera pas renvoyé.",
+      "acct_failed": "L’appairage avec la T-Box a réussi, mais le serveur n’a pas créé le compte de Home Assistant ({why}). Réessayez. Si le problème persiste, le propriétaire de la voiture doit vérifier le serveur.",
+      "login_check": "Le serveur a créé le compte de Home Assistant, mais la connexion ne fonctionne pas encore ({why}). Réessayez dans un instant.",
+      "setup_no_enrol_login": "Ce code ne contient pas les identifiants nécessaires à l’appairage. Enregistrez d’abord la T-Box auprès du serveur, puis générez un nouveau code.",
+      "short_invalid": "Le code de la voiture doit comporter 12 caractères (chiffres et lettres sauf U), par exemple XXXX-XXXX-XXXX.",
+      "short_app_code": "Le code sous le code QR est destiné à l’application ADC. Home Assistant a besoin du code à 12 caractères (Paramètres › Connexion › T-Box › Ajouter un appareil › Home Assistant) ou du texte du code QR (commençant par « OAE1: »). Vous pouvez lire ce texte sur Android avec l’appareil photo ou Google Lens, puis le coller ici. L’appareil photo de l’iPhone n’affiche pas le texte.",
+      "short_unknown": "Ce code est inconnu, a expiré ou a déjà été utilisé. Dans la voiture, ouvrez Paramètres › Connexion › T-Box › Ajouter un appareil › Home Assistant ou choisissez « Nouveau code » pour en générer un autre.",
+      "short_rate": "Trop de codes incorrects ont été saisis depuis cette connexion Internet. Réessayez dans une heure.",
+      "short_unreachable": "Impossible de joindre aiwaysdrivers.org. Vérifiez la connexion Internet de Home Assistant et réessayez.",
+      "short_gate": "Réponse inattendue de aiwaysdrivers.org. Réessayez. Si le problème persiste, saisissez plutôt le texte du code QR de la voiture."
+    },
+    "abort": {
+      "already_configured": "Cette voiture est déjà configurée.",
+      "already_in_progress": "La configuration de cette voiture est déjà en cours.",
+      "paired_again": "Nouvel appairage effectué. L’entrée existante de cette voiture utilise désormais ce nouvel appairage.",
+      "reauth_successful": "Nouvel appairage effectué.",
+      "wrong_car": "Ce code correspond à une autre voiture."
+    }
+  },
+  "issues": {
+    "position_off": {
+      "title": "Partage de position désactivé pour {name}",
+      "description": "Home Assistant ne reçoit pas la position de **{name}**, car le partage de position est désactivé.\n\nDans la voiture, ouvrez **Paramètres › Connexion › T-Box › Partage de position**. Choisissez **Position de stationnement uniquement** pour ne partager que le lieu de stationnement ou **Suivi** pour partager aussi la position pendant les trajets. Vous pouvez également utiliser l’application ADC du propriétaire. Si le réglage de la voiture reste sans effet (ancienne version du logiciel de la T-Box), seule l’application ADC permet de le modifier.\n\nSi vous ne souhaitez pas partager la position, ignorez ce message."
+    },
+    "reset_pending": {
+      "title": "Demande de réinitialisation des services connectés de {name}",
+      "description": "Le {requested}, une personne en possession de la clé a demandé la réinitialisation des services connectés depuis **{name}**, contact mis. Le **{until}**, la T-Box déconnectera de la voiture tous les téléphones et cette instance de Home Assistant, puis effacera son historique. D’ici là, tout fonctionne comme avant.\n\nSi vous n’êtes pas à l’origine de cette demande ou si quelqu’un d’autre a la clé (un garagiste ou une personne à qui vous avez prêté la voiture), sélectionnez **Annuler la réinitialisation** dans l’application ADC du propriétaire. Home Assistant ne peut pas l’annuler. Si la réinitialisation est prévue, par exemple en vue d’une vente, aucune action n’est nécessaire.\n\nAprès la réinitialisation, Home Assistant n’est normalement plus appairé. La voiture apparaît alors comme **En ligne – Déconnectée**, ou une autre notification indique que le serveur refuse la connexion. Supprimez la voiture ici pour effacer également ces notifications. Une fois les services connectés reconfigurés, vous pourrez ajouter à nouveau la voiture avec un nouveau code. Si elle apparaît toujours comme **En ligne – Connectée** après l’heure indiquée, la réinitialisation n’a pas encore eu lieu et peut encore être annulée dans l’application ADC."
+    },
+    "login_refused": {
+      "title": "Le serveur refuse la connexion pour {name}",
+      "description": "Le serveur n’accepte plus les identifiants de cette instance de Home Assistant pour **{name}**. Cela peut arriver dans les cas suivants.\n- Le propriétaire a supprimé Home Assistant de la voiture dans l’application ADC ou lors d’une restauration à l’aide de la fiche de récupération.\n- Les services connectés ont été réinitialisés ou le propriétaire a dissocié la voiture de son compte, par exemple lors de sa vente.\n- L’adhésion a pris fin.\n\nHome Assistant n’est alors plus appairé à la voiture. Supprimez-la ici pour effacer également ces notifications. Si nécessaire, ajoutez-la à nouveau avec un nouveau code généré dans la voiture.\n\nSi aucune de ces situations ne s’applique, le problème vient probablement du serveur. Cette notification disparaîtra dès que la connexion sera rétablie."
+    },
+    "car_left": {
+      "title": "Services connectés de {name} réinitialisés",
+      "description": "Les services connectés de **{name}** ont été réinitialisés depuis la voiture ou après que le propriétaire a dissocié la voiture de son compte, par exemple lors de sa vente. Home Assistant n’est donc plus appairé à la voiture.\n\nSupprimez la voiture ici pour effacer également ces notifications. Une fois les services connectés reconfigurés, vous pourrez ajouter à nouveau la voiture avec un nouveau code généré à bord."
+    }
+  },
+  "services": {
+    "precon_start": {
+      "name": "Démarrer le préconditionnement",
+      "description": "Activer la climatisation ou le chauffage des sièges, ou les deux, pendant 10 minutes maximum.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voiture",
+          "description": "Nécessaire uniquement si plusieurs voitures sont configurées."
+        },
+        "temperature": {
+          "name": "Température",
+          "description": "De 16 à 32 °C par pas de 0,5 °C."
+        },
+        "minutes": {
+          "name": "Durée",
+          "description": "De 1 à 10 minutes (limite imposée par la voiture)."
+        },
+        "seat_level": {
+          "name": "Niveau de chauffage des sièges",
+          "description": "De 1 à 3. Laissez ce champ vide pour ne pas chauffer les sièges."
+        },
+        "seat_driver": {
+          "name": "Siège conducteur",
+          "description": "Chauffer le siège conducteur."
+        },
+        "seat_passenger": {
+          "name": "Siège passager",
+          "description": "Chauffer le siège passager avant."
+        }
+      }
+    },
+    "precon_stop": {
+      "name": "Arrêter le préconditionnement",
+      "description": "Arrêter la session lancée par cet expéditeur.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voiture",
+          "description": "Nécessaire uniquement si plusieurs voitures sont configurées."
+        }
+      }
+    },
+    "climate_set": {
+      "name": "Régler la température",
+      "description": "Modifier la température de consigne du préconditionnement en cours.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voiture",
+          "description": "Nécessaire uniquement si plusieurs voitures sont configurées."
+        },
+        "temperature": {
+          "name": "Température",
+          "description": "De 16 à 32 °C par pas de 0,5 °C."
+        }
+      }
+    },
+    "hv_topup": {
+      "name": "Recharge de la batterie 12 V",
+      "description": "Recharger la batterie 12 V à partir de la batterie haute tension pendant 1 à 30 minutes.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voiture",
+          "description": "Nécessaire uniquement si plusieurs voitures sont configurées."
+        },
+        "minutes": {
+          "name": "Durée",
+          "description": "De 1 à 30 minutes."
+        }
+      }
+    },
+    "body_command": {
+      "name": "Commande de carrosserie",
+      "description": "Faire clignoter les feux ou actionner le klaxon. La voiture doit autoriser cette action.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voiture",
+          "description": "Nécessaire uniquement si plusieurs voitures sont configurées."
+        },
+        "command": {
+          "name": "Commande",
+          "description": "Fonction de carrosserie à activer."
+        }
+      }
+    },
+    "status": {
+      "name": "Demander l’état du véhicule",
+      "description": "Consulter l’état du véhicule sans le réveiller ni le modifier.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voiture",
+          "description": "Nécessaire uniquement si plusieurs voitures sont configurées."
+        }
+      }
+    },
+    "seat_set": {
+      "name": "Activer le chauffage des sièges",
+      "description": "Activer le chauffage des sièges pendant le préconditionnement. La voiture ne peut pas le confirmer. Le résultat reste donc « envoyé » ou « terminé ».",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voiture",
+          "description": "Sélectionnez la voiture ADC."
+        },
+        "seat_level": {
+          "name": "Niveau",
+          "description": "1 à 3."
+        },
+        "seat_driver": {
+          "name": "Conducteur",
+          "description": "Siège conducteur."
+        },
+        "seat_passenger": {
+          "name": "Passager",
+          "description": "Siège passager."
+        }
+      }
+    },
+    "seat_off": {
+      "name": "Désactiver le chauffage des sièges",
+      "description": "Désactiver le chauffage des sièges.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voiture",
+          "description": "Sélectionnez la voiture ADC."
+        },
+        "seat_driver": {
+          "name": "Conducteur",
+          "description": "Siège conducteur."
+        },
+        "seat_passenger": {
+          "name": "Passager",
+          "description": "Siège passager."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "precon_result": {
+        "name": "Résultat du préconditionnement",
+        "state": {
+          "sent": "Envoyé",
+          "accepted": "Accepté",
+          "done": "Terminé",
+          "refused": "Refusé",
+          "failed": "Échec"
+        }
+      },
+      "body_result": {
+        "name": "Résultat de la commande de carrosserie",
+        "state": {
+          "sent": "Envoyé",
+          "accepted": "Accepté",
+          "done": "Terminé",
+          "refused": "Refusé",
+          "failed": "Échec"
+        }
+      },
+      "status_result": {
+        "name": "Résultat de la demande d’état",
+        "state": {
+          "sent": "Envoyé",
+          "accepted": "Accepté",
+          "done": "Terminé",
+          "refused": "Refusé",
+          "failed": "Échec"
+        }
+      },
+      "hv_soc": {
+        "name": "Niveau de charge de la batterie haute tension"
+      },
+      "hv_soc_real": {
+        "name": "Niveau de charge réel de la batterie haute tension"
+      },
+      "range": {
+        "name": "Autonomie"
+      },
+      "odometer": {
+        "name": "Kilométrage"
+      },
+      "speed": {
+        "name": "Vitesse"
+      },
+      "hv_pack_voltage": {
+        "name": "Tension de la batterie haute tension"
+      },
+      "hv_pack_current": {
+        "name": "Intensité de la batterie haute tension"
+      },
+      "hv_cell_min": {
+        "name": "Tension minimale des cellules haute tension"
+      },
+      "hv_cell_max": {
+        "name": "Tension maximale des cellules haute tension"
+      },
+      "hv_cell_temp_min": {
+        "name": "Température minimale des cellules haute tension"
+      },
+      "hv_cell_temp_max": {
+        "name": "Température maximale des cellules haute tension"
+      },
+      "hv_soh": {
+        "name": "État de santé de la batterie haute tension"
+      },
+      "hv_data_age": {
+        "name": "Ancienneté des données de la batterie haute tension"
+      },
+      "12v_voltage": {
+        "name": "Tension de la batterie 12 V"
+      },
+      "12v_voltage_ibs": {
+        "name": "Tension de la batterie 12 V (IBS)"
+      },
+      "12v_current": {
+        "name": "Intensité de la batterie 12 V"
+      },
+      "12v_soc": {
+        "name": "Niveau de charge de la batterie 12 V (IBS)"
+      },
+      "12v_soh": {
+        "name": "État de santé de la batterie 12 V"
+      },
+      "12v_temp": {
+        "name": "Température de la batterie 12 V"
+      },
+      "12v_quiescent": {
+        "name": "Courant de repos de la batterie 12 V"
+      },
+      "cabin_temp": {
+        "name": "Température de l’habitacle"
+      },
+      "outside_temp": {
+        "name": "Température extérieure"
+      },
+      "climate_setpoint": {
+        "name": "Température de consigne"
+      },
+      "fan_level": {
+        "name": "Vitesse de ventilation"
+      },
+      "sunroof": {
+        "name": "Toit ouvrant"
+      },
+      "window_fl": {
+        "name": "Vitre avant gauche"
+      },
+      "window_fr": {
+        "name": "Vitre avant droite"
+      },
+      "window_rl": {
+        "name": "Vitre arrière gauche"
+      },
+      "window_rr": {
+        "name": "Vitre arrière droite"
+      },
+      "tpms_fl": {
+        "name": "Pression du pneu avant gauche"
+      },
+      "tpms_fr": {
+        "name": "Pression du pneu avant droit"
+      },
+      "tpms_rl": {
+        "name": "Pression du pneu arrière gauche"
+      },
+      "tpms_rr": {
+        "name": "Pression du pneu arrière droit"
+      },
+      "tpms_fl_temp": {
+        "name": "Température du pneu avant gauche"
+      },
+      "tpms_fr_temp": {
+        "name": "Température du pneu avant droit"
+      },
+      "tpms_rl_temp": {
+        "name": "Température du pneu arrière gauche"
+      },
+      "tpms_rr_temp": {
+        "name": "Température du pneu arrière droit"
+      },
+      "vcu_elec_mode": {
+        "name": "Mode électrique du VCU"
+      },
+      "dcdc_lv": {
+        "name": "Basse tension du convertisseur CC/CC"
+      },
+      "ac_charge_connect": {
+        "name": "Connexion de charge CA (valeur brute)"
+      },
+      "signal": {
+        "name": "Signal mobile"
+      },
+      "last_update": {
+        "name": "Dernière mise à jour"
+      },
+      "tbox_backup_voltage": {
+        "name": "Tension de la batterie de secours de la T-Box"
+      },
+      "tbox_backup_temp": {
+        "name": "Température de la batterie de secours de la T-Box"
+      },
+      "tbox_backup_ri": {
+        "name": "Résistance interne de la batterie de secours de la T-Box"
+      },
+      "tbox_backup_state": {
+        "name": "État de la batterie de secours de la T-Box"
+      },
+      "tbox_backup_type": {
+        "name": "Type de batterie de secours de la T-Box"
+      },
+      "tbox_mode": {
+        "name": "Mode de la T-Box"
+      },
+      "tbox_next_checkin": {
+        "name": "Prochain contact de la T-Box"
+      },
+      "tbox_checkin_failures": {
+        "name": "Échecs de connexion de la T-Box"
+      },
+      "tbox_checkins": {
+        "name": "Nombre de connexions de la T-Box"
+      },
+      "mcu_mode": {
+        "name": "État actuel du MCU (valeur brute)"
+      },
+      "mcu_setmode": {
+        "name": "Mode de fonctionnement configuré du MCU (valeur brute)"
+      },
+      "mcu_wake_src": {
+        "name": "Source de réveil du MCU (valeur brute)"
+      },
+      "vehicle_status": {
+        "name": "État du véhicule"
+      },
+      "precon_status": {
+        "name": "État du préconditionnement",
+        "state": {
+          "bereit": "Prêt",
+          "fahrzeug_an": "Contact mis",
+          "faehrt": "En route",
+          "nicht_in_p": "Hors position P",
+          "unbekannt": "Inconnu",
+          "laeuft": "En cours",
+          "motorhaube_offen": "Capot ouvert",
+          "soc_niedrig": "Charge trop faible",
+          "bms_fehler": "Défaut de batterie",
+          "nicht_verriegelt": "Non verrouillé"
+        }
+      },
+      "body_status": {
+        "name": "État de la carrosserie",
+        "state": {
+          "bereit": "Prêt",
+          "fahrzeug_an": "Contact mis",
+          "faehrt": "En route",
+          "nicht_in_p": "Hors position P",
+          "unbekannt": "Inconnu",
+          "session": "Session en cours"
+        }
+      },
+      "12v_stand": {
+        "name": "Dernière mesure de la batterie 12 V"
+      },
+      "hv_stand": {
+        "name": "Dernière mesure de la batterie haute tension"
+      }
+    },
+    "binary_sensor": {
+      "broker": {
+        "name": "Courtier MQTT"
+      },
+      "online": {
+        "name": "En ligne"
+      },
+      "lock": {
+        "name": "Verrouillage"
+      },
+      "door_fl": {
+        "name": "Porte avant gauche"
+      },
+      "door_fr": {
+        "name": "Porte avant droite"
+      },
+      "door_rl": {
+        "name": "Porte arrière gauche"
+      },
+      "door_rr": {
+        "name": "Porte arrière droite"
+      },
+      "hood": {
+        "name": "Capot"
+      },
+      "trunk": {
+        "name": "Hayon"
+      },
+      "awake": {
+        "name": "Bus du véhicule actif"
+      },
+      "hv_connected": {
+        "name": "Batterie haute tension connectée"
+      },
+      "climate_running": {
+        "name": "Climatisation en marche"
+      },
+      "hv_soc_low": {
+        "name": "Charge de la batterie haute tension faible"
+      },
+      "fault": {
+        "name": "Défaut"
+      },
+      "plug": {
+        "name": "Câble de recharge"
+      },
+      "tpms_warn": {
+        "name": "Alerte de pression des pneus"
+      },
+      "quiescent_over": {
+        "name": "Courant de repos supérieur à la limite"
+      },
+      "tbox_on_backup": {
+        "name": "T-Box sur batterie de secours"
+      },
+      "mcu_quiet": {
+        "name": "MCU au repos"
+      },
+      "reset_pending": {
+        "name": "Réinitialisation des services connectés demandée",
+        "state": {
+          "on": "Oui",
+          "off": "Non"
+        }
+      }
+    },
+    "device_tracker": {
+      "position": {
+        "name": "Position",
+        "state": {
+          "driving": "En route"
+        }
+      }
+    },
+    "climate": {
+      "precon": {
+        "name": "Préconditionnement"
+      }
+    },
+    "number": {
+      "precon_minutes": {
+        "name": "Durée du préconditionnement"
+      },
+      "precon_seat_level": {
+        "name": "Niveau de chauffage des sièges pendant le préconditionnement"
+      }
+    },
+    "select": {
+      "precon_seats": {
+        "name": "Chauffage des sièges pendant le préconditionnement",
+        "state": {
+          "off": "Désactivé",
+          "driver": "Conducteur",
+          "passenger": "Passager",
+          "both": "Les deux"
+        }
+      }
+    },
+    "button": {
+      "flash": {
+        "name": "Faire clignoter les feux"
+      },
+      "horn": {
+        "name": "Actionner le klaxon"
+      }
+    }
+  },
+  "exceptions": {
+    "precon_not_ready": {
+      "message": "Le préconditionnement ne peut pas démarrer pour le moment ({status}). Le contact doit être coupé, le sélecteur en position P et le véhicule verrouillé avec tous les ouvrants fermés."
+    },
+    "no_car": {
+      "message": "Aucune voiture ADC n’est chargée."
+    },
+    "choose_car": {
+      "message": "{count} voitures sont chargées. Sélectionnez-en une avec config_entry_id."
+    },
+    "command_interval": {
+      "message": "Attendez au moins {seconds} secondes entre deux commandes."
+    },
+    "broker_disconnected": {
+      "message": "Aucune connexion au courtier MQTT."
+    },
+    "publish_failed": {
+      "message": "Impossible d’envoyer la commande (erreur MQTT {code})."
+    },
+    "invalid_temperature": {
+      "message": "Choisissez une température de 16 à 32 °C par pas de 0,5 °C."
+    },
+    "no_seat": {
+      "message": "Sélectionnez au moins un siège."
+    },
+    "no_setting": {
+      "message": "Réglez la température ou activez le chauffage des sièges."
+    }
+  },
+  "selector": {
+    "body_command": {
+      "options": {
+        "flash": "Faire clignoter les feux",
+        "horn": "Actionner le klaxon"
+      }
+    }
+  }
+}

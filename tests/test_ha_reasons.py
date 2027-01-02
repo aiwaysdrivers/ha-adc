@@ -38,8 +38,12 @@ def test_no_words_for_a_success_or_a_pending_answer() -> None:
     assert reasons.text({"result": "sent", "reason": "no answer within 30 s"}, "en") == "No answer from the car"
 
 
-def test_both_languages_have_the_same_reasons() -> None:
-    assert reasons._TEXT["de"].keys() == reasons._TEXT["en"].keys()
+def test_translated_reasons() -> None:
+    for words in reasons._TEXT.values():
+        assert words.keys() == reasons._TEXT["en"].keys()
+    result = {"result": "refused", "reason": "not_locked"}
+    assert reasons.text(result, "da-DK") == "Bilen er ikke låst"
+    assert reasons.text(result, "it") == "Car not locked"
 
 
 async def test_attribute_and_cleared_by_the_next(hass: HomeAssistant, paho) -> None:  # noqa: F811
