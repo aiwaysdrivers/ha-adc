@@ -273,5 +273,5 @@ Zieltemperatur nicht.
 GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later), see [LICENSE](LICENSE). The car pictures in
 `custom_components/adc/www/car` are dvbhannes's work and not covered by it.
 
-The interface (`custom_components/adc/www/adc-u5.js` and `adc-u5-texts.js`) is based on work by dvbhannes and djnuller; the licence for
-their part is not settled yet.
+The interface (`custom_components/adc/www/adc-u5.js` and `adc-u5-texts.js`) is based on work by dvbhannes and djnuller. Both have agreed to
+this licence for their part.
