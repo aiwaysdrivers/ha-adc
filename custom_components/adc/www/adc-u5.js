@@ -205,7 +205,7 @@ class U5Element extends HTMLElement {
   forget() {
     this.unlisten();
     Object.assign(this, { data: null, asked: {}, next: null, week: null, weekChanged: false, weekNote: null, unsure: false, saving: false,
-      bat: null, batChanged: false, batNote: null, batSaving: false });
+      others: [], bat: null, batChanged: false, batNote: null, batSaving: false });
   }
 
   // ---- what the integration tells about this car (schedules, warning, paint) -----------------------------------------------------
@@ -548,12 +548,13 @@ class U5Element extends HTMLElement {
   // ---- climate --------------------------------------------------------------------------------------------------------------------
   fillClimate(away) {
     const { t, car, next, nodes } = this, asked = this.asked.climate, status = car.raw("precon_status"), runs = status === "laeuft";
-    const waiting = !!asked && !asked.id && !asked.error, starting = this.follow("climate", "precon_result", "").mine === "accepted";
+    const waiting = !!asked && !asked.id && !asked.error, { mine, age } = this.follow("climate", "precon_result", "");
+    const accepted = mine === "accepted", starting = accepted && age < START_S;     // its end may never be heard of
     this.locked = !next || runs || waiting || starting;                            // the settings are for the next start
     for (const b of nodes.settings) b.disabled = this.locked;
     this.$("ring").setAttribute("aria-disabled", String(this.locked));
     this.q("[data-a='ask:start']").disabled = !!away || this.locked || status !== "bereit";
-    this.q("[data-a='ask:stop']").disabled = !!away || waiting || !(runs || starting);
+    this.q("[data-a='ask:stop']").disabled = !!away || waiting || !(runs || accepted);
     this.q("[data-a='ask:flash']").disabled = !!away;
     for (const b of nodes.refresh) b.disabled = !!away;
     put(this.$("why"), away.trim() || (runs || status === "bereit" ? "" : format(t.blocked, { status: t[GATE[status]] ?? t.reasons.no_values })));
@@ -711,7 +712,8 @@ class U5Element extends HTMLElement {
   /** What the car has besides the week: the phone app's timer, a second time on a day, other settings. */
   othersHtml(s) {
     const { t } = this;
-    if (!s?.others.length) return "";
+    this.others = s?.others ?? [];                 // what stands on the screen: the car may have others by the time of a click
+    if (!this.others.length) return "";
     const line = (o, i) => {
       const heat = o.level ? format(t.heatSetting, { seat: t.seats[SEATS.indexOf(o.seats)], level: o.level }) : "";
       const climate = typeof o.climate === "number" ? this.degrees(o.climate) : "";
@@ -719,7 +721,7 @@ class U5Element extends HTMLElement {
         .filter(Boolean).join(" · ") : o.line;
       return `<div class="other${o.known && !o.on ? " off" : ""}"><span>${esc(text)}</span>${o.known ? button(`drop:${i}`, t.remove) : ""}</div>`;
     };
-    return `<h3>${t.alsoInCar}</h3>${s.others.map(line).join("")}`;
+    return `<h3>${t.alsoInCar}</h3>${this.others.map(line).join("")}`;
   }
 
   /** "1111100" → Mon–Fri. */
@@ -767,7 +769,7 @@ class U5Element extends HTMLElement {
   }
 
   async dropOther(i) {
-    const line = this.data?.schedule?.others[i]?.line, t = this.t;
+    const line = this.others[i]?.line, t = this.t;
     if (!line || !(await this.sure(t.removeAsk, this.shadowRoot.querySelectorAll(".other span")[i].textContent, t.remove, true))) return;
     const keep = this.weekChanged, rest = this.week.shown.filter((l) => l !== line);
     if (await this.store("adc/schedule/delete", { line }, t.removed, keep) && keep) this.week.shown = rest;
@@ -941,7 +943,9 @@ class AdcU5Panel extends U5Element {
   }
 
   set route(route) {
+    if (route === this._route) return;                                    // the same again is no link
     if (route?.path !== this._path) this._picked = null;                  // a link to another car
+    this._route = route;
     this._path = route?.path;
     this.update();
   }
@@ -970,6 +974,7 @@ class AdcU5Panel extends U5Element {
     if (action === "menu") return this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }));
     if (action !== "car") return super.act(action, arg);
     this._picked = arg;
+    this._path = `/${arg}`;                                                // so a link to the car before counts as another
     try { localStorage.setItem("adc-u5-car", arg); } catch { /* only for this visit, then */ }
     history.replaceState(history.state, "", `/adc/${arg}`);
     return this.update();

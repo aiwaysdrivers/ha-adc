@@ -120,13 +120,43 @@ for (const [name, type] of [["the page in the menu", Panel], ["the card", Card]]
 
   test(`${name}: deleting a schedule is for the car that was asked about`, async () => {
     const el = shown(type);
-    el.data = { schedule: { others: [{ line: "id=4 …" }] } };
+    el.othersHtml({ others: [{ line: "id=4 …" }] });
     el.shadowRoot.querySelectorAll = () => [{ textContent: "Wed · 07:30" }];
     const asked = el.dropOther(0);
     other(el);
     el.dialog.answer("ok");
     await asked;
     assert.deepEqual(el.calls, []);
+  });
+
+  test(`${name}: the schedule that is deleted is the one on the screen, whatever the car has by now`, async () => {
+    const el = shown(type), list = (...lines) => ({ schedule: { lines, others: lines.map((line) => ({ line })) } });
+    el.data = list("id=2 …", "id=3 …");
+    el.othersHtml(el.data.schedule);
+    Object.assign(el, { weekChanged: true, week: { shown: ["id=2 …", "id=3 …"] } });      // so the list is not drawn again
+    el.told(list("id=3 …"));                              // the first one was deleted on the phone
+    el.shadowRoot.querySelectorAll = () => [{ textContent: "the first" }, { textContent: "the second" }];
+    const sends = [];
+    el.call = async (command, data) => { sends.push([command, data.line]); };
+    const asked = el.dropOther(0);
+    el.dialog.answer("ok");
+    await asked;
+    assert.deepEqual(sends, [["adc/schedule/delete", "id=2 …"]]);                         // the integration says "changed" to that
+  });
+
+  test(`${name}: a start whose end is never heard of does not lock the page for hours`, () => {
+    const hass = home(), el = shown(type, hass), parts = {};
+    delete el.fill;
+    el.q = el.$ = (what) => (parts[what] ??= { setAttribute() {} });
+    el.nodes = { settings: [], refresh: [] };
+    hass.states["sensor.a_precon_result"] = { state: "accepted", attributes: { id: "7", cmd: "precon.start" } };
+    for (const [s, locked] of [[20, true], [89, true], [91, false], [1800, false]]) {
+      el.asked.climate = { action: "start", time: Date.now() - s * 1000, id: "7", minutes: 10 };
+      el.fillClimate("");
+      assert.equal(el.locked, locked, `${s} s`);
+      assert.equal(el.q("[data-a='ask:start']").disabled, locked, `${s} s`);
+      assert.equal(el.q("[data-a='ask:stop']").disabled, false);                         // perhaps it runs: a stop does no harm
+    }
   });
 
   test(`${name}: only the car's status changes, and the start goes with it`, () => {
@@ -151,6 +181,17 @@ for (const [name, type] of [["the page in the menu", Panel], ["the card", Card]]
     assert.equal(el.$("why").textContent, "");
   });
 }
+
+test("the page in the menu: a link to the car before shows that car again", () => {
+  const el = shown(Panel), route = { path: "/a" };
+  el.route = route;
+  el.act("car", "b");
+  assert.equal(el.device, "b");
+  el.route = route;                                       // Home Assistant hands the same one over again: no link
+  assert.equal(el.device, "b");
+  el.route = { path: "/a" };
+  assert.equal(el.device, "a");
+});
 
 test("the timer's last start is said in the place of the last run, if nothing newer came from a button", () => {
   const MIN = 60_000, now = Date.now(), at = now - 20 * MIN;

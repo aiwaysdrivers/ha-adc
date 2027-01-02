@@ -2,7 +2,7 @@
 
 The rules are dvbhannes's (Aiways U5 Klima & Dashboard): below `warning` one warning, below `critical` one more, above `recovery`
 the all-clear, and in between nothing changes. The last level is kept over a restart, so nothing is said twice; another phone
-starts from the beginning. Off until somebody chooses a phone on the page.
+starts from the beginning, and so does switching it off and on. Off until somebody chooses a phone on the page.
 
 The car's 12 V value changes only when the car reports — at once on a change of its state, else every 10 minutes, more seldom
 while it sleeps. So every report is looked at (not a sensor, which could be renamed or switched off), and the message says when
@@ -106,7 +106,12 @@ class BatteryWatch:
         async with self._lock:
             s = settings(self.entry)
             got = reading(self.entry.runtime_data.vstate)
-            if s["notify"] == OFF or got is None:
+            if s["notify"] == OFF:
+                if self._said:                       # switched on again, it starts from the beginning
+                    self._said = {}
+                    await self._store.async_save(self._said)
+                return
+            if got is None:
                 return
             old = self._said.get("level", "normal") if self._said.get("notify") == s["notify"] else "normal"
             if (level := next_level(got[0], old, s)) == old:

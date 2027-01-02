@@ -168,12 +168,19 @@ def _settings(w: Week) -> tuple:
     return w.on, w.climate, w.seats if heated else "off", w.level if heated else 0, w.minutes
 
 
-def holds(lines: list[str], want: Week) -> bool:
-    """Read back: does the car now hold that week?"""
-    got = week_of(split(parse(x) for x in lines)[0])
-    if got is None or not any(want.days):
-        return got is None and not any(want.days)
-    return got.days == want.days and _settings(got) == _settings(want)
+def holds(lines: list[str], was: list[str], todo: list[tuple[str, dict]], want: Week) -> bool:
+    """Read back: did the car do `todo` (from `changes`), and is the rest of the week as it `was`? Place by place — not by asking
+    which week the list makes up now: a schedule that stood beside the week may look like a part of it afterwards."""
+    now = {it.id: it for it in map(parse, lines)}
+    for cmd, args in todo:
+        it = now.get(args["id"])
+        if cmd == "schedule.delete":
+            if it is not None:
+                return False
+        elif it is None or it.once or (it.at, it.days, it.settings) != (args["at"], args["days"], _settings(want)):
+            return False
+    touched = {args["id"] for _, args in todo}
+    return all(it.line in lines for it in split(parse(x) for x in was)[0] if it.id not in touched)
 
 
 # ---- the clock --------------------------------------------------------------------------------------------------------

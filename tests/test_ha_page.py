@@ -248,6 +248,21 @@ async def test_a_car_paired_before_schedules_existed_says_so(hass: HomeAssistant
     assert sent(unit, "schedule.list") and (await page.open())["may_schedule"] is False      # a list it may read changes nothing about that
 
 
+async def test_schedules_the_t_box_does_not_allow_yet(hass: HomeAssistant, car) -> None:
+    """"not_enabled" says nothing about the pairing: the reason is told, and the next visit asks again."""
+    unit, _, _, page = car
+    with patch.object(unit.schedules, "handle", lambda *_: ("refused", "not_enabled", None)):
+        assert (await page.open(ask=True))["may_schedule"] is None
+        await hass.async_block_till_done(wait_background_tasks=True)
+        err = (await page.call("adc/schedule/save", shown=[], **WEEK))["error"]
+        assert (err["code"], err["message"]) == ("refused", "not_enabled")
+        assert hass.config_entries.async_entries(DOMAIN)[0].runtime_data.may_schedule is None
+    await page.call("adc/car", ask=True)                                 # allowed by now
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.config_entries.async_entries(DOMAIN)[0].runtime_data.may_schedule is True
+    assert (await page.call("adc/schedule/save", shown=[], **WEEK))["success"]
+
+
 async def test_three_tabs_opened_together_ask_once(hass: HomeAssistant, car, paho) -> None:  # noqa: F811
     unit, _, state, page = car
     await state({**unit.state(), "utc_ms": now_ms() - 600_000})
@@ -397,6 +412,16 @@ async def test_a_week_is_saved_in_the_car_and_read_back(hass: HomeAssistant, car
     shown = got["schedule"]["lines"]
     assert (await page.call("adc/schedule/save", shown=shown, **{**WEEK, "days": [None] * 7}))["success"]
     assert unit.schedules.lines() == []
+
+
+async def test_a_week_is_saved_beside_a_schedule_of_other_settings(hass: HomeAssistant, car) -> None:
+    """All days off: what stood beside the week is the only one left, and that is no reason to say "not saved"."""
+    unit, _, _, page = car
+    unit.schedules.set({"id": 1, "days": "1111100", "at": "07:15", "climate": 21, "minutes": 10})
+    unit.schedules.set({"id": 2, "days": "0000011", "at": "09:00", "climate": 24, "minutes": 10})
+    kept = unit.schedules.line(2)
+    assert (await page.call("adc/schedule/save", shown=unit.schedules.lines(), **{**WEEK, "days": [None] * 7}))["success"]
+    assert unit.schedules.lines() == [kept]
 
 
 async def test_what_the_page_did_not_show_is_not_overwritten(hass: HomeAssistant, car) -> None:
