@@ -114,6 +114,11 @@ class AdcCarCard extends HTMLElement {
 
   setConfig(config) {
     if (!config) throw new Error("invalid configuration");
+    if (this._config?.device !== config.device) {
+      this._cancelConfirmation();
+      this._sending = false;
+      this._error = null;
+    }
     this._config = { view: "top", model: "u5", paint: "teal", tyre_target: 2.5, ...config };
     this._key = null;
     if (this._hass) this._render();
@@ -132,6 +137,7 @@ class AdcCarCard extends HTMLElement {
   disconnectedCallback() {
     clearInterval(this._timer);
     clearTimeout(this._waitTimer);
+    this._cancelConfirmation();
   }
 
   getCardSize() { return this._config?.view === "hero" ? 7 : 6; }
@@ -194,21 +200,31 @@ class AdcCarCard extends HTMLElement {
   _render() {
     if (!this._hass || !this._config) return;
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
-    this._p = this._prefix();
+    const prefix = this._prefix();
+    if (prefix !== this._p) this._cancelConfirmation();
+    this._p = prefix;
+    const t = T[lang(this._hass)];
+    const gate = this._p ? this._gate() : null;
+    const out = this._p ? this._outcome(t, gate) : null;
+    const climate = this._s("climate", "precon");
+    if (this._confirm) {
+      const expected = this._confirm === "start" ? "bereit" : "laeuft";
+      if (gate !== expected || !climate || climate.state === "unavailable" || this._config.view !== "hero" ||
+          (this._confirm === "start" && out?.kind === "wait")) this._cancelConfirmation();
+    }
     const ids = this._p ? Object.keys(this._hass.states).filter((id) => id.includes(`.${this._p}_`)) : [];
-    const key = JSON.stringify([this._config, lang(this._hass), this._confirm || null, this._p ? this._outcome(T[lang(this._hass)], this._gate()) : null,
+    const key = JSON.stringify([this._config, lang(this._hass), this._confirm, gate, out,
       ids.map((id) => [id, this._hass.states[id].state, this._hass.states[id].attributes.temperature])]);
     if (key === this._key) return;
     this._key = key;
     clearTimeout(this._waitTimer);
-    if (this._p && this._outcome(T[lang(this._hass)], this._gate())?.kind === "wait") {
+    if (out?.kind === "wait") {
       this._waitTimer = setTimeout(() => { this._key = null; this._render(); }, 5000);   // "starting" must not stay for ever
     }
-    const t = T[lang(this._hass)];
     let body;
     if (!this._config.device) body = `<div class="msg">${esc(t.pick)}</div>`;
     else if (!this._p) body = `<div class="msg">${esc(t.missing)}</div>`;
-    else body = this._config.view === "hero" ? this._hero(t) : this._top(t);
+    else body = this._config.view === "hero" ? this._hero(t, gate, out) : this._top(t);
     this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card>${body}</ha-card>`;
     this._wire();
   }
@@ -319,7 +335,7 @@ class AdcCarCard extends HTMLElement {
       ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}`;
   }
 
-  _hero(t) {
+  _hero(t, gate, out) {
     const stale = this._stale();
     const soc = this._num("sensor", "hv_soc");
     const range = this._num("sensor", "range");
@@ -327,12 +343,10 @@ class AdcCarCard extends HTMLElement {
     const status = this._s("sensor", "vehicle_status")?.state;
     const climate = this._hass.states[`climate.${this._p}_precon`];
     const online = this._s("binary_sensor", "online")?.state === "on";
-    const gate = this._gate();
     const charging = status === "Lädt";
     const ringCol = stale || soc == null ? C.grey : charging ? C.ok : soc < 10 ? C.danger : soc < 20 ? C.warn : C.teal;
     const pct = Math.max(0, Math.min(100, soc ?? 0));
     const gateCol = gate === "laeuft" ? C.ok : gate === "bereit" ? C.teal : ["unbekannt", "offline"].includes(gate) ? C.grey : C.warn;
-    const out = this._outcome(t, gate);
     const waiting = out?.kind === "wait";
     const wide = out && out.kind !== "done" ? " wide" : "";
     let btn = "";
@@ -389,7 +403,14 @@ class AdcCarCard extends HTMLElement {
     }));
   }
 
+  _cancelConfirmation() {
+    clearTimeout(this._confirmTimer);
+    this._confirm = null;
+  }
+
   async _act(a) {
+    if (a.endsWith("-go") && a !== this._confirm + "-go") return;
+    const device = this._config.device;
     const entity_id = `climate.${this._p}_precon`;
     const climate = this._hass.states[entity_id];
     const call = async (svc, data = {}) => {
@@ -401,11 +422,13 @@ class AdcCarCard extends HTMLElement {
       try {
         await this._hass.callService("climate", svc, { entity_id, ...data });
       } catch (e) {
+        if (device !== this._config.device) return;
         const t = T[lang(this._hass)];
         this._error = e?.message || String(e);
         this._errorStart = start;
         this._errorTitle = start ? t.f_start : svc === "turn_off" ? t.f_stop : t.f_set;
       }
+      if (device !== this._config.device) return;
       this._sending = false;
       this._key = null;
       this._render();
@@ -418,7 +441,7 @@ class AdcCarCard extends HTMLElement {
       this._render();
       return;
     }
-    this._confirm = null;
+    this._cancelConfirmation();
     if (a === "start-go") await call("turn_on");
     else if (a === "stop-go") await call("turn_off");
     else if (a === "plus" || a === "minus") {
