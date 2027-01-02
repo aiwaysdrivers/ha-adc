@@ -102,6 +102,27 @@ async def test_the_session_begins_a_moment_after_the_time_has_moved(hass: HomeAs
     assert timed.told == (True, None)
 
 
+async def test_a_state_that_still_names_the_time_when_it_has_come(hass: HomeAssistant, timed: Car) -> None:
+    timed.t = now_ms() - 500
+    timed.entry.runtime_data.timer_watch._due = timer.Due(timed.t, DAILY)            # known from before
+    await timed.says(0.2, nxt=timed.t)
+    await timed.says(2.3, AGREED)
+    await timed.says(9, RUNS, climate=1)
+    assert timed.told == (True, None)
+
+
+async def test_a_state_that_names_it_for_too_long(hass: HomeAssistant, timed: Car) -> None:
+    """Later than WATCH_S nobody can say what became of it."""
+    timed.t = now_ms() - 500
+    timed.entry.runtime_data.timer_watch._due = timer.Due(timed.t, DAILY)
+    await timed.says(0.2, nxt=timed.t)
+    await timed.says(91, nxt=timed.t)
+    assert timed.entry.runtime_data.timer_watch._due is None
+    await timed.says(92)
+    await timed.later(91)
+    assert timed.told is None
+
+
 @pytest.mark.parametrize(("values", "why"), [
     ({"body": {"locked": False}}, "nicht_verriegelt"), ({"power": 3}, "fahrzeug_an"), ({"gear_raw": 3}, "nicht_in_p"),
     ({"hv_soc_low": 1}, "soc_niedrig"), ({"power": None}, None)])

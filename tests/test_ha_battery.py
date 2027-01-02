@@ -105,6 +105,19 @@ async def test_kept_over_a_restart_and_told_again_to_another_phone(hass: HomeAss
     assert "back to normal" in other[-1].data["message"]
 
 
+async def test_switched_off_and_on_again_it_starts_from_the_beginning(hass: HomeAssistant, car, hass_storage) -> None:  # noqa: F811
+    calls = async_mock_service(hass, "notify", PHONE)
+    _, entry, state, page = car
+    await page.call("adc/battery/save", notify=PHONE, **LIMITS)
+    await reports(hass, state, 12400)
+    await page.call("adc/battery/save", notify="off", **LIMITS)
+    assert hass_storage[f"adc.{entry.entry_id}.battery"]["data"] == {}   # not remembered over a restart either
+    await reports(hass, state, 12800, 12450)
+    assert len(calls) == 1
+    await page.call("adc/battery/save", notify=PHONE, **LIMITS)
+    assert len(calls) == 2 and "Voltage low: 12.45 V" in calls[1].data["message"]
+
+
 @pytest.mark.parametrize("fails", [True, False])
 async def test_a_phone_that_cannot_be_reached_is_told_later(hass: HomeAssistant, car, caplog, fails) -> None:  # noqa: F811
     """After a start the car reports before the phone's notify action is there; or sending fails. Not lost: 5 minutes later."""

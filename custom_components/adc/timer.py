@@ -77,6 +77,11 @@ def was_due(due: Due, utc_ms: float, block: Any) -> bool:
     return now == (due.line.replace(" on=1 ", " on=0 ") if due.once else due.line)
 
 
+def not_yet(due: Due, utc_ms: float, block: Any) -> bool:
+    """Its time has come, but this state still names it as the next one: the T-Box has not got to it yet."""
+    return utc_ms <= due.at + WATCH_S * 1000 and isinstance(block, dict) and block.get("next_utc_ms") == due.at
+
+
 def obstacle(st: dict) -> str | None:
     """What the gate would say against a start if no session were there."""
     word = vehicle.precon_status({**st, "session": None, "remote": 0})
@@ -130,7 +135,7 @@ class TimerWatch:
                 self._due = None                         # its time came while nobody could see it
         if self._start is not None:
             self._follow(st)
-        if (due := self._due) is not None and utc >= due.at:
+        if (due := self._due) is not None and utc >= due.at and not not_yet(due, utc, block):
             self._due = None
             if was_due(due, utc, block):
                 self._stop()
