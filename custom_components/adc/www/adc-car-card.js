@@ -395,7 +395,7 @@ class AdcCarCard extends HTMLElement {
     const online = this._s("binary_sensor", "online")?.state === "on";
     const standCol = !online ? C.grey : stale ? C.warn : C.mid;
     return `<div class="hdr">${extra}<span class="stand" style="color:${standCol}" data-more="sensor.${this._p}_last_update">
-      ${online ? "" : `<span class="dot" style="background:${C.grey}"></span>${esc(t.offline)} · `}${esc(t.stand)} ${esc(this._standText())}</span></div>`;
+      ${online ? "" : `<span class="dot" style="background:${C.grey}"></span>${esc(t.offline)} · `}${esc(t.stand)} <bdi dir="ltr">${esc(this._standText())}</bdi></span></div>`;
   }
 
   _top(t) {
@@ -429,7 +429,7 @@ class AdcCarCard extends HTMLElement {
         const [x, y] = m.spots[k];
         marks.push(`<span class="mark small" style="left:${x * 100}%;top:${y * 100}%;background:${C.warn}"></span>`);
         const name = k === "sunroof" ? t.sunroof : `${t.window} ${t[k.slice(7)]}`;
-        chips.push(`<span class="chip" style="border-color:${C.warn}99;color:${C.warn}" data-more="sensor.${this._p}_${k}">${esc(name)} ${esc(this._fmt(pct, 0))} %</span>`);
+        chips.push(`<span class="chip" style="border-color:${C.warn}99;color:${C.warn}" data-more="sensor.${this._p}_${k}">${esc(name)} <bdi dir="ltr">${esc(this._fmt(pct, 0))} %</bdi></span>`);
       }
     }
     const wheelDots = [["fl", 0, 0], ["fr", 1, 0], ["rl", 0, 1], ["rr", 1, 1]].map(([w, xi, yi]) =>
@@ -565,13 +565,15 @@ const CSS = `
     color: var(--primary-text-color, ${C.hi}); overflow: hidden; }
   .msg { color: var(--secondary-text-color, ${C.mid}); padding: 12px 4px; }
   .hdr { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:30px; margin-bottom:6px; }
-  .stand { font-size: 12px; cursor:pointer; white-space:nowrap; margin-left:auto; }
-  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+  .stand { font-size: 12px; cursor:pointer; white-space:nowrap; margin-inline-start:auto; }
+  .dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-inline-end:5px; vertical-align:middle; }
   .word { font-size: 20px; font-weight: 700; letter-spacing: .2px; cursor:pointer; }
   .chip { display:inline-flex; align-items:center; gap:5px; padding: 4px 10px; border:1px solid; border-radius: 999px;
     font-size: 12.5px; font-weight: 600; background: ${C.surface2}; cursor:pointer; white-space:nowrap; }
   .chip ha-icon { --mdc-icon-size: 16px; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:10px; }
+  /* Inherit the dashboard direction except for physical positions and numeric scales. */
+  .top, .nums, .temp, .v12 { direction:ltr; unicode-bidi:isolate; }
   .top { display:grid; grid-template-columns: 1fr clamp(112px, 34%, 220px) 1fr; gap: 10px; align-items:stretch; }
   .car { position:relative; aspect-ratio: var(--aspect); cursor:pointer; }
   .car img { width:100%; height:100%; object-fit:contain; display:block; filter: drop-shadow(0 8px 18px rgba(0,0,0,.55)); }
