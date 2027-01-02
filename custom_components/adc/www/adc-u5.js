@@ -548,12 +548,13 @@ class U5Element extends HTMLElement {
   // ---- climate --------------------------------------------------------------------------------------------------------------------
   fillClimate(away) {
     const { t, car, next, nodes } = this, asked = this.asked.climate, status = car.raw("precon_status"), runs = status === "laeuft";
-    const waiting = !!asked && !asked.id && !asked.error, starting = this.follow("climate", "precon_result", "").mine === "accepted";
+    const waiting = !!asked && !asked.id && !asked.error, { mine, age } = this.follow("climate", "precon_result", "");
+    const accepted = mine === "accepted", starting = accepted && age < START_S;     // its end may never be heard of
     this.locked = !next || runs || waiting || starting;                            // the settings are for the next start
     for (const b of nodes.settings) b.disabled = this.locked;
     this.$("ring").setAttribute("aria-disabled", String(this.locked));
     this.q("[data-a='ask:start']").disabled = !!away || this.locked || status !== "bereit";
-    this.q("[data-a='ask:stop']").disabled = !!away || waiting || !(runs || starting);
+    this.q("[data-a='ask:stop']").disabled = !!away || waiting || !(runs || accepted);
     this.q("[data-a='ask:flash']").disabled = !!away;
     for (const b of nodes.refresh) b.disabled = !!away;
     put(this.$("why"), away.trim() || (runs || status === "bereit" ? "" : format(t.blocked, { status: t[GATE[status]] ?? t.reasons.no_values })));
@@ -942,7 +943,9 @@ class AdcU5Panel extends U5Element {
   }
 
   set route(route) {
+    if (route === this._route) return;                                    // the same again is no link
     if (route?.path !== this._path) this._picked = null;                  // a link to another car
+    this._route = route;
     this._path = route?.path;
     this.update();
   }
@@ -971,6 +974,7 @@ class AdcU5Panel extends U5Element {
     if (action === "menu") return this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }));
     if (action !== "car") return super.act(action, arg);
     this._picked = arg;
+    this._path = `/${arg}`;                                                // so a link to the car before counts as another
     try { localStorage.setItem("adc-u5-car", arg); } catch { /* only for this visit, then */ }
     history.replaceState(history.state, "", `/adc/${arg}`);
     return this.update();

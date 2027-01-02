@@ -144,6 +144,21 @@ for (const [name, type] of [["the page in the menu", Panel], ["the card", Card]]
     assert.deepEqual(sends, [["adc/schedule/delete", "id=2 …"]]);                         // the integration says "changed" to that
   });
 
+  test(`${name}: a start whose end is never heard of does not lock the page for hours`, () => {
+    const hass = home(), el = shown(type, hass), parts = {};
+    delete el.fill;
+    el.q = el.$ = (what) => (parts[what] ??= { setAttribute() {} });
+    el.nodes = { settings: [], refresh: [] };
+    hass.states["sensor.a_precon_result"] = { state: "accepted", attributes: { id: "7", cmd: "precon.start" } };
+    for (const [s, locked] of [[20, true], [89, true], [91, false], [1800, false]]) {
+      el.asked.climate = { action: "start", time: Date.now() - s * 1000, id: "7", minutes: 10 };
+      el.fillClimate("");
+      assert.equal(el.locked, locked, `${s} s`);
+      assert.equal(el.q("[data-a='ask:start']").disabled, locked, `${s} s`);
+      assert.equal(el.q("[data-a='ask:stop']").disabled, false);                         // perhaps it runs: a stop does no harm
+    }
+  });
+
   test(`${name}: only the car's status changes, and the start goes with it`, () => {
     const hass = home(), el = shown(type, hass), parts = {};
     delete el.fill;
@@ -166,6 +181,17 @@ for (const [name, type] of [["the page in the menu", Panel], ["the card", Card]]
     assert.equal(el.$("why").textContent, "");
   });
 }
+
+test("the page in the menu: a link to the car before shows that car again", () => {
+  const el = shown(Panel), route = { path: "/a" };
+  el.route = route;
+  el.act("car", "b");
+  assert.equal(el.device, "b");
+  el.route = route;                                       // Home Assistant hands the same one over again: no link
+  assert.equal(el.device, "b");
+  el.route = { path: "/a" };
+  assert.equal(el.device, "a");
+});
 
 test("the timer's last start is said in the place of the last run, if nothing newer came from a button", () => {
   const MIN = 60_000, now = Date.now(), at = now - 20 * MIN;
