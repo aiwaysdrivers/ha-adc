@@ -18,6 +18,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import slugify
+from homeassistant.util.unit_conversion import TemperatureConverter
 
 from . import AdcConfigEntry, controls, vehicle
 from .const import SIGNAL_CONNECTION, SIGNAL_STATE
@@ -99,6 +100,10 @@ class PreconClimate(ClimateEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         if (last := await self.async_get_last_state()) is not None:
             t = vehicle._num(last.attributes.get(ATTR_TEMPERATURE))
+            # HA restores the displayed value, while the car expects half degrees Celsius.
+            if t is not None and self.hass.config.units.temperature_unit == UnitOfTemperature.FAHRENHEIT:
+                t = TemperatureConverter.convert(t, UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS)
+                t = round(t * 2) / 2
             if t is not None and controls.TEMP_MIN <= t <= controls.TEMP_MAX:
                 controls.settings(self._client).target = t
         for signal in (SIGNAL_STATE, SIGNAL_CONNECTION):

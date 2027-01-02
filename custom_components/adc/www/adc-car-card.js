@@ -19,6 +19,9 @@ const STALE_MIN = 35;
 const START_WAIT_S = 60;       // accepted, but the car does not report the climate as running: say so after this
 const FAIL_SHOW_MIN = 120;       // how long the last unsuccessful start stays on the card
 
+// ADC tyre targets are always configured in bar, regardless of the HA sensor display unit.
+const TO_BAR = { bar: 1, kPa: 0.01, psi: 0.06894757, Pa: 0.00001, hPa: 0.001, mbar: 0.001, cbar: 0.01 };
+
 const MODELS = {
   u5: {
     label: "Aiways U5",
@@ -238,6 +241,7 @@ const T = {
 const C = { ok: "#3ED598", warn: "#F4B740", danger: "#FF5A4E", teal: "#00CFB4", grey: "#5E6874",
   surface: "#16191F", surface2: "#1E232B", line: "#2A2F38", hi: "#F2F4F6", mid: "#9BA6B2" };
 
+const secondary = `var(--secondary-text-color, ${C.mid})`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // The card picker and static editor schema have no hass instance.
 function lang(hass) {
@@ -320,6 +324,14 @@ class AdcCarCard extends HTMLElement {
     return Number.isFinite(v) ? v : null;
   }
 
+  _unit(key, fallback) {
+    return this._s("sensor", key)?.attributes?.unit_of_measurement || fallback;
+  }
+
+  _temperatureUnit() {
+    return this._hass.config?.unit_system?.temperature || "°C";
+  }
+
   _fmt(v, digits) {
     return v == null ? "–" : new Intl.NumberFormat(this._hass.locale?.language || "en",
       { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
@@ -371,7 +383,10 @@ class AdcCarCard extends HTMLElement {
     }
     const ids = this._p ? Object.keys(this._hass.states).filter((id) => id.includes(`.${this._p}_`)) : [];
     const key = JSON.stringify([this._config, lang(this._hass), this._confirm, gate, out,
-      ids.map((id) => [id, this._hass.states[id].state, this._hass.states[id].attributes.temperature])]);
+      this._temperatureUnit(), ids.map((id) => {
+        const { state, attributes } = this._hass.states[id];
+        return [id, state, attributes.temperature, attributes.unit_of_measurement];
+      })]);
     if (key === this._key) return;
     this._key = key;
     clearTimeout(this._waitTimer);
@@ -436,7 +451,7 @@ class AdcCarCard extends HTMLElement {
   _header(t, extra = "") {
     const stale = this._stale();
     const online = this._s("binary_sensor", "online")?.state === "on";
-    const standCol = !online ? C.grey : stale ? C.warn : C.mid;
+    const standCol = !online ? C.grey : stale ? C.warn : secondary;
     return `<div class="hdr">${extra}<span class="stand" style="color:${standCol}" data-more="sensor.${this._p}_last_update">
       ${online ? "" : `<span class="dot" style="background:${C.grey}"></span>${esc(t.offline)} · `}${esc(t.stand)} <bdi dir="ltr">${esc(this._standText())}</bdi></span></div>`;
   }
@@ -446,12 +461,16 @@ class AdcCarCard extends HTMLElement {
     const { aspect, axleY, wheelX } = m.top;
     const stale = this._stale();
     const tyre = (w) => {
-      const bar = this._num("sensor", `tpms_${w}`);
+      const pressure = this._num("sensor", `tpms_${w}`);
+      const unit = this._unit(`tpms_${w}`, "bar");
+      const bar = pressure != null && Object.hasOwn(TO_BAR, unit) ? pressure * TO_BAR[unit] : null;
+      const digits = unit === "bar" ? 2 : unit === "psi" ? 1 : 0;
+      const tempUnit = this._unit(`tpms_${w}_temp`, "°C");
       const temp = this._num("sensor", `tpms_${w}_temp`);
       const col = stale && bar != null ? C.mid : this._tyreColor(bar);
       return { bar, temp, col, html: `<div class="tyre" style="border-color:${col}73" data-more="sensor.${this._p}_tpms_${w}">
-        <div class="tl"><span>${esc(t[w])}</span><span>${temp == null ? "" : `${esc(this._fmt(temp, 0))} °C`}</span></div>
-        <div class="tv" style="color:${col}">${esc(this._fmt(bar, 2))}<span class="u"> bar</span></div></div>` };
+        <div class="tl"><span>${esc(t[w])}</span><span>${temp == null ? "" : `${esc(this._fmt(temp, 0))} ${esc(tempUnit)}`}</span></div>
+        <div class="tv" style="color:${col}">${esc(this._fmt(pressure, digits))}<span class="u"> ${esc(unit)}</span></div></div>` };
     };
     const ty = { fl: tyre("fl"), fr: tyre("fr"), rl: tyre("rl"), rr: tyre("rr") };
     // openings on the car: doors/bonnet/tailgate (binary, on = open) red; windows/sunroof (%) amber
@@ -526,15 +545,15 @@ class AdcCarCard extends HTMLElement {
           <ha-icon icon="${icon}"></ha-icon><div><b>${esc(out.title)}</b>${out.note ? `<span>${esc(out.note)}</span>` : ""}</div></div>` : "";
     const temp = climate ? `<div class="temp">
         <button class="pm" data-act="minus" aria-label="${esc(t.decrease)}">−</button>
-        <span data-more="climate.${this._p}_precon">${esc(this._fmt(target, 1))} °C</span>
+        <span data-more="climate.${this._p}_precon">${esc(this._fmt(target, 1))} ${esc(this._temperatureUnit())}</span>
         <button class="pm" data-act="plus" aria-label="${esc(t.increase)}">+</button></div>` : "";
     return `${this._header(t, `<span class="word" data-more="sensor.${this._p}_vehicle_status">${esc(t.vehicle[status] ?? status ?? "–")}</span>`)}
       <div class="hero">
         <div class="ring" style="--p:${pct};--c:${ringCol}" data-more="sensor.${this._p}_hv_soc">
           <div class="inner">
             <img class="${stale ? "dim" : ""}" src="${this._img("front")}" alt="">
-            <div class="nums"><span class="big" style="color:${stale ? C.mid : C.hi}">${esc(this._fmt(soc, 0))}<small> %</small></span>
-              <span class="rng" data-more="sensor.${this._p}_range">${esc(this._fmt(range, 0))} ${esc(t.range)}</span></div>
+            <div class="nums"><span class="big" style="color:${stale ? secondary : "inherit"}">${esc(this._fmt(soc, 0))}<small> %</small></span>
+              <span class="rng" data-more="sensor.${this._p}_range">${esc(this._fmt(range, 0))} ${esc(this._unit("range", t.range))}</span></div>
           </div>
         </div>
       </div>
@@ -602,9 +621,18 @@ class AdcCarCard extends HTMLElement {
     if (a === "start-go") await call("turn_on");
     else if (a === "stop-go") await call("turn_off");
     else if (a === "plus" || a === "minus") {
-      const cur = parseFloat(climate?.attributes?.temperature) || 21;
-      const next = Math.min(32, Math.max(16, cur + (a === "plus" ? 0.5 : -0.5)));
-      await call("set_temperature", { temperature: next });
+      const { temperature, min_temp, max_temp, target_temp_step } = climate?.attributes || {};
+      if (!Number.isFinite(temperature) || climate.state === "unavailable") return;
+      // HA converts target and limits to °F, but older versions still report the native 0.5 °C step.
+      const fahrenheit = this._temperatureUnit() === "°F";
+      const step = Math.max(target_temp_step || 0, fahrenheit ? 0.9 : 0.5);
+      // Snap rounded Fahrenheit readings back to the car's half-degree Celsius scale.
+      const current = fahrenheit ? Math.round((temperature - 32) / 0.9) * 0.9 + 32 : temperature;
+      const min = min_temp ?? (fahrenheit ? 61 : 16);
+      const max = max_temp ?? (fahrenheit ? 89.5 : 32);
+      const value = current + (a === "plus" ? step : -step);
+      const next = Math.min(max, Math.max(min, Math.round(value * 10) / 10));
+      if (next !== temperature) await call("set_temperature", { temperature: next });
     }
   }
 }
@@ -638,8 +666,8 @@ const CSS = `
   .tyre { background:${C.surface2}; border:1.5px solid; border-radius:14px; padding: 8px 12px 9px; cursor:pointer;
     container-type: inline-size; }
   .tl { display:flex; justify-content:space-between; gap:6px; color:${C.mid}; font-size: 12px; font-weight:600; }
-  .tl span:last-child { color:${C.grey}; font-weight:500; }
-  .tv { font-weight: 800; font-size: clamp(15px, 17cqw, 24px); line-height:1.15; margin-top:2px; white-space:nowrap; }
+  .tl span:last-child { font-weight:500; }
+  .tv { font-weight: 800; font-size: clamp(15px, 17cqw, 24px); line-height:1.15; margin-top:2px; overflow-wrap:anywhere; }
   .tv .u { font-weight: 600; font-size: .62em; color:${C.mid}; }
   .hero { display:flex; justify-content:center; padding: 4px 0 8px; }
   .ring { --p: 0; --c: ${C.teal}; width: min(100%, 300px); aspect-ratio:1; border-radius:50%; cursor:pointer;
@@ -649,12 +677,12 @@ const CSS = `
   .inner img { width: 80%; margin-top: -14%; filter: drop-shadow(0 10px 16px rgba(0,0,0,.6)); }
   .nums { position:absolute; bottom: 13%; left:0; right:0; display:flex; flex-direction:column; align-items:center; }
   .big { font-size: 36px; font-weight: 800; line-height:1; }
-  .big small { font-size: 18px; font-weight: 700; color:${C.mid}; }
-  .rng { font-size: 14px; color:${C.mid}; margin-top: 3px; cursor:pointer; }
+  .big small { font-size: 18px; font-weight: 700; }
+  .rng { font-size: 14px; color:${secondary}; margin-top: 3px; cursor:pointer; }
   .row { display:flex; justify-content:center; margin: 2px 0 10px; }
-  .v12 { font-size: 13px; color:${C.mid}; cursor:pointer; }
+  .v12 { font-size: 13px; color:${secondary}; cursor:pointer; }
   .v12 b { color: var(--primary-text-color, ${C.hi}); font-weight:700; }
-  .precon { display:flex; align-items:center; gap:10px; background:${C.surface2}; border:1px solid ${C.line};
+  .precon { color:${C.hi}; display:flex; align-items:center; gap:10px; background:${C.surface2}; border:1px solid ${C.line};
     border-radius: 16px; padding: 10px 12px; flex-wrap: wrap; }
   .pl { display:flex; flex-direction:column; flex: 1 1 120px; min-width:0; }
   .pt { font-size: 12px; color:${C.mid}; }
@@ -662,7 +690,7 @@ const CSS = `
   .temp { display:flex; align-items:center; gap:6px; font-weight:700; font-size:16px; }
   .temp span { min-width: 64px; text-align:center; cursor:pointer; }
   .pm { width:36px; height:36px; border-radius:50%; border:1px solid ${C.line}; background:${C.surface};
-    color: var(--primary-text-color, ${C.hi}); font-size:20px; line-height:1; cursor:pointer; }
+    color: inherit; font-size:20px; line-height:1; cursor:pointer; }
   .act { display:inline-flex; align-items:center; gap:6px; height:44px; padding: 0 16px; border-radius: 22px; border:0;
     background:${C.teal}; color:#04201C; font-weight:800; font-size:15px; cursor:pointer; }
   .act ha-icon { --mdc-icon-size: 20px; }
