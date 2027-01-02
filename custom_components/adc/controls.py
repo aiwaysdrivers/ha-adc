@@ -45,6 +45,11 @@ _GATE_WORDS = {
         "motorhaube_offen": "Pokrov motorja je odprt", "soc_niedrig": "Prenizka napolnjenost baterije",
         "bms_fehler": "Okvara baterije", "nicht_verriegelt": "Vozilo ni zaklenjeno",
     },
+    "he": {
+        "bereit": "מוכן", "fahrzeug_an": "הרכב פועל", "faehrt": "בנסיעה", "nicht_in_p": "לא במצב חניה",
+        "unbekannt": "לא ידוע", "laeuft": "פעיל", "motorhaube_offen": "מכסה המנוע פתוח",
+        "soc_niedrig": "רמת הטעינה נמוכה מדי", "bms_fehler": "תקלה בסוללה", "nicht_verriegelt": "לא נעול",
+    },
     "de": {"bereit": "Bereit", "fahrzeug_an": "Fahrzeug an", "faehrt": "Fährt", "nicht_in_p": "Nicht in P",
            "unbekannt": "Unbekannt", "laeuft": "Läuft", "motorhaube_offen": "Motorhaube offen",
            "soc_niedrig": "Ladestand zu niedrig", "bms_fehler": "Batteriefehler",

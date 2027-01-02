@@ -158,6 +158,33 @@ const T = {
       white: "Bela", aubergine: "Barva jajčevca",
     },
   },
+  he: {
+    name: "רכב ADC", description: "הצגת לחץ האוויר בצמיגים, מצב הדלתות, הנעילה ורמת הטעינה ושליטה במיזוג מראש.",
+    invalid: "הגדרת הכרטיס אינה תקינה", decrease: "הורדת הטמפרטורה", increase: "העלאת הטמפרטורה", fl: "ק״ש",
+    fr: "ק״י", rl: "א״ש", rr: "א״י", locked: "נעול", unlocked: "לא נעול", lock_unknown: "מצב נעילה לא ידוע",
+    stand: "עדכון", offline: "לא מחובר", open: "פתוח", door_open: "פתוחה", trunk_open: "פתוחה", hood: "מכסה מנוע", trunk: "דלת תא המטען",
+    sunroof: "חלון גג", door: "דלת", window: "חלון", start: "הפעלה", stop: "עצירה", sure_start: "להפעיל עכשיו?",
+    sure_stop: "לעצור עכשיו?", precon: "מיזוג מראש", range: "ק״מ", v12: "12 V", retry: "ניסיון נוסף",
+    sending: "שולח…", starting: "מפעיל…", starting_note: "הרכב מתעורר. המיזוג עדיין אינו פועל.",
+    not_started: "לא הופעל", f_start: "ההפעלה נכשלה", f_run: "המיזוג מראש הופסק", f_stop: "העצירה נכשלה",
+    f_set: "הטמפרטורה לא התקבלה", no_result: "לא התקבלה תוצאה מהרכב. בדקו את מצבו.",
+    not_seen: "ההפעלה אושרה אך הרכב אינו מדווח שהמיזוג פועל.", ran: "הפעולה האחרונה הסתיימה בשעה",
+    pick: "בחרו רכב ADC בעורך הכרטיס.", missing: "לא נמצאו ישויות ADC עבור מכשיר זה.",
+    status: {
+      bereit: "מוכן", laeuft: "פעיל", fahrzeug_an: "הרכב פועל", faehrt: "בנסיעה", nicht_in_p: "לא במצב חניה",
+      motorhaube_offen: "מכסה המנוע פתוח", soc_niedrig: "רמת הטעינה נמוכה מדי", bms_fehler: "תקלה בסוללה",
+      unbekannt: "לא ידוע", nicht_verriegelt: "לא נעול", offline: "לא מחובר",
+    },
+    vehicle: {
+      Klimatisiert: "מיזוג מראש", Lädt: "בטעינה", Fährt: "בנסיעה", Schläft: "במצב שינה", An: "מופעל",
+      Angesteckt: "מחובר לטעינה", Geparkt: "חונה", unbekannt: "לא ידוע",
+    },
+    ed: {
+      device: "רכב", view: "תצוגה", model: "דגם", paint: "צבע", tyre_target: "לחץ אוויר רצוי בצמיגים (בר)",
+      top: "מבט מלמעלה (צמיגים, דלתות ונעילה)", hero: "מבט מלפנים (טעינה ומיזוג מראש)", teal: "טורקיז",
+      black: "שחור", white: "לבן", aubergine: "חציל",
+    },
+  },
   de: {
     name: "ADC Auto", description: "Das ADC-Auto mit Werten am Fahrzeugbild — Reifen, Türen, Schloss, Ladestand, Vorklimatisierung.",
     invalid: "Ungültige Kartenkonfiguration", decrease: "Temperatur senken", increase: "Temperatur erhöhen",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the "entity" sections of custom_components/adc/translations/{en,de,da,fr,nl,sl}.json — the entity names (and the states
+"""Write the "entity" sections of custom_components/adc/translations/{en,de,da,fr,nl,sl,he}.json — the entity names (and the states
 that have keys) for Home Assistant's own translation mechanism (translation_key = the entity id suffix, so ids and raw
 states never change with the language). English = the names in the code (vehicle.py Field.name / BINARY); other names come from
 the tables below. Everything else in the files (config flow, services, issues) is edited by hand.
@@ -264,18 +264,61 @@ SL = {
     "precon_seats": "Ogrevanje sedežev med predklimatizacijo", "flash": "Pomežikni z lučmi", "horn": "Hupa",
 }
 
-NAMES = {"de": DE, "da": DA, "fr": FR, "nl": NL, "sl": SL}
+HE = {
+    "precon_result": "תוצאת המיזוג מראש", "body_result": "תוצאת הפעלת אביזרי הרכב",
+    "status_result": "תוצאת בקשת המצב", "hv_soc": "רמת טעינה של סוללת המתח הגבוה",
+    "hv_soc_real": "רמת טעינה בפועל של סוללת המתח הגבוה", "range": "טווח נסיעה", "odometer": "מד מרחק",
+    "speed": "מהירות", "hv_pack_voltage": "מתח סוללת המתח הגבוה", "hv_pack_current": "זרם סוללת המתח הגבוה",
+    "hv_cell_min": "מתח תא מזערי", "hv_cell_max": "מתח תא מרבי", "hv_cell_temp_min": "טמפרטורת תא מזערית",
+    "hv_cell_temp_max": "טמפרטורת תא מרבית", "hv_soh": "בריאות סוללת המתח הגבוה",
+    "hv_data_age": "זמן מאז עדכון נתוני המתח הגבוה", "12v_voltage": "מתח מצבר 12 וולט",
+    "12v_voltage_ibs": "מתח מצבר 12 וולט (IBS)", "12v_current": "זרם מצבר 12 וולט",
+    "12v_soc": "רמת טעינה של מצבר 12 וולט (IBS)", "12v_soh": "בריאות מצבר 12 וולט",
+    "12v_temp": "טמפרטורת מצבר 12 וולט", "12v_quiescent": "זרם מנוחה של מצבר 12 וולט",
+    "cabin_temp": "טמפרטורה בתא הנוסעים", "outside_temp": "טמפרטורה בחוץ",
+    "climate_setpoint": "טמפרטורת יעד למיזוג", "fan_level": "עוצמת המאוורר", "sunroof": "חלון גג",
+    "window_fl": "חלון קדמי שמאלי", "window_fr": "חלון קדמי ימני", "window_rl": "חלון אחורי שמאלי",
+    "window_rr": "חלון אחורי ימני", "tpms_fl": "לחץ אוויר בצמיג הקדמי השמאלי",
+    "tpms_fr": "לחץ אוויר בצמיג הקדמי הימני", "tpms_rl": "לחץ אוויר בצמיג האחורי השמאלי",
+    "tpms_rr": "לחץ אוויר בצמיג האחורי הימני", "tpms_fl_temp": "טמפרטורת הצמיג הקדמי השמאלי",
+    "tpms_fr_temp": "טמפרטורת הצמיג הקדמי הימני", "tpms_rl_temp": "טמפרטורת הצמיג האחורי השמאלי",
+    "tpms_rr_temp": "טמפרטורת הצמיג האחורי הימני", "vcu_elec_mode": "מצב חשמלי של בקר הרכב",
+    "dcdc_lv": "מתח נמוך בממיר DC/DC", "ac_charge_connect": "חיבור לטעינת AC (ערך גולמי)",
+    "signal": "עוצמת האות", "last_update": "עדכון אחרון", "tbox_backup_voltage": "מתח סוללת הגיבוי של ה־T-Box",
+    "tbox_backup_temp": "טמפרטורת סוללת הגיבוי של ה־T-Box",
+    "tbox_backup_ri": "התנגדות פנימית של סוללת הגיבוי של ה־T-Box",
+    "tbox_backup_state": "מצב סוללת הגיבוי של ה־T-Box", "tbox_backup_type": "סוג סוללת הגיבוי של ה־T-Box",
+    "tbox_mode": "מצב ה־T-Box", "tbox_next_checkin": "מועד הקשר הבא של ה־T-Box",
+    "tbox_checkin_failures": "ניסיונות קשר כושלים של ה־T-Box", "tbox_checkins": "מספר דיווחי ה־T-Box",
+    "mcu_mode": "מצב נוכחי של ה־MCU (ערך גולמי)", "mcu_setmode": "מצב פעולה מוגדר של ה־MCU (ערך גולמי)",
+    "mcu_wake_src": "מקור ההתעוררות של ה־MCU (ערך גולמי)", "vehicle_status": "מצב הרכב",
+    "precon_status": "מצב המיזוג מראש", "body_status": "מצב אביזרי הרכב",
+    "12v_stand": "מועד מדידת מצבר 12 וולט", "hv_stand": "מועד מדידת סוללת המתח הגבוה", "broker": "מתווך MQTT",
+    "online": "חיבור", "lock": "נעילה", "door_fl": "דלת קדמית שמאלית", "door_fr": "דלת קדמית ימנית",
+    "door_rl": "דלת אחורית שמאלית", "door_rr": "דלת אחורית ימנית", "hood": "מכסה מנוע", "trunk": "דלת תא המטען",
+    "awake": "אפיק התקשורת של הרכב פעיל", "hv_connected": "מערכת המתח הגבוה מחוברת",
+    "climate_running": "מיזוג האוויר פועל", "hv_soc_low": "רמת טעינה נמוכה בסוללת המתח הגבוה", "fault": "תקלה",
+    "plug": "כבל טעינה", "tpms_warn": "התראת צמיגים", "quiescent_over": "זרם המנוחה חורג מהסף",
+    "tbox_on_backup": "ה־T-Box פועל על סוללת גיבוי", "mcu_quiet": "ה־MCU במצב שקט",
+    "reset_pending": "התקבלה בקשה לאיפוס השירותים המקוונים", "position": "מיקום", "precon": "מיזוג מראש",
+    "precon_minutes": "משך המיזוג מראש", "precon_seat_level": "עוצמת חימום המושבים במיזוג מראש",
+    "precon_seats": "חימום מושבים במיזוג מראש", "flash": "הבהוב אורות", "horn": "צפירה",
+}
+
+NAMES = {"de": DE, "da": DA, "fr": FR, "nl": NL, "sl": SL, "he": HE}
 
 # raw state → shown text, for the sensors whose states are keys (vehicle_status says "Schläft" etc. itself — its raw
 # values are what dashboards compare, and are no valid translation keys)
-_RESULT = {"sl": {"sent": "Poslano", "accepted": "Sprejeto", "done": "Končano", "refused": "Zavrnjeno", "failed": "Neuspešno"},
+_RESULT = {"he": {"sent": "נשלח", "accepted": "התקבל", "done": "בוצע", "refused": "נדחה", "failed": "נכשל"},
+           "sl": {"sent": "Poslano", "accepted": "Sprejeto", "done": "Končano", "refused": "Zavrnjeno", "failed": "Neuspešno"},
            "nl": {"sent": "Verzonden", "accepted": "Geaccepteerd", "done": "Uitgevoerd", "refused": "Geweigerd", "failed": "Mislukt"},
            "fr": {"sent": "Envoyé", "accepted": "Accepté", "done": "Terminé", "refused": "Refusé", "failed": "Échec"},
            "en": {"sent": "Sent", "accepted": "Accepted", "done": "Done", "refused": "Refused", "failed": "Failed"},
            "de": {"sent": "Gesendet", "accepted": "Angenommen", "done": "Erledigt", "refused": "Abgelehnt",
                   "failed": "Fehlgeschlagen"},
            "da": {"sent": "Sendt", "accepted": "Accepteret", "done": "Udført", "refused": "Afvist", "failed": "Mislykkedes"}}
-_GATE = {"sl": {"bereit": "Pripravljeno", "fahrzeug_an": "Vozilo je vklopljeno", "faehrt": "Vožnja", "nicht_in_p": "Prestavna ročica ni v položaju P", "unbekannt": "Neznano"},
+_GATE = {"he": {"bereit": "מוכן", "fahrzeug_an": "הרכב פועל", "faehrt": "בנסיעה", "nicht_in_p": "לא במצב חניה", "unbekannt": "לא ידוע"},
+         "sl": {"bereit": "Pripravljeno", "fahrzeug_an": "Vozilo je vklopljeno", "faehrt": "Vožnja", "nicht_in_p": "Prestavna ročica ni v položaju P", "unbekannt": "Neznano"},
          "nl": {"bereit": "Gereed", "fahrzeug_an": "Auto aan", "faehrt": "Rijdt", "nicht_in_p": "Niet in P", "unbekannt": "Onbekend"},
          "fr": {"bereit": "Prêt", "fahrzeug_an": "Contact mis", "faehrt": "En route", "nicht_in_p": "Hors position P", "unbekannt": "Inconnu"},
          "en": {"bereit": "Ready", "fahrzeug_an": "Car on", "faehrt": "Driving", "nicht_in_p": "Not in P",
@@ -286,7 +329,8 @@ _GATE = {"sl": {"bereit": "Pripravljeno", "fahrzeug_an": "Vozilo je vklopljeno",
                 "unbekannt": "Ukendt"}}
 STATES = {
     "precon_result": _RESULT, "body_result": _RESULT, "status_result": _RESULT,
-    "precon_status": {"sl": {**_GATE["sl"], "laeuft": "Deluje", "motorhaube_offen": "Pokrov motorja je odprt", "soc_niedrig": "Prenizka napolnjenost baterije", "bms_fehler": "Okvara baterije", "nicht_verriegelt": "Vozilo ni zaklenjeno"},
+    "precon_status": {"he": {**_GATE["he"], "laeuft": "פעיל", "motorhaube_offen": "מכסה המנוע פתוח", "soc_niedrig": "רמת הטעינה נמוכה מדי", "bms_fehler": "תקלה בסוללה", "nicht_verriegelt": "לא נעול"},
+                      "sl": {**_GATE["sl"], "laeuft": "Deluje", "motorhaube_offen": "Pokrov motorja je odprt", "soc_niedrig": "Prenizka napolnjenost baterije", "bms_fehler": "Okvara baterije", "nicht_verriegelt": "Vozilo ni zaklenjeno"},
                       "nl": {**_GATE["nl"], "laeuft": "Actief", "motorhaube_offen": "Motorkap open", "soc_niedrig": "Laadniveau te laag", "bms_fehler": "Accustoring", "nicht_verriegelt": "Niet vergrendeld"},
                       "fr": {**_GATE["fr"], "laeuft": "En cours", "motorhaube_offen": "Capot ouvert", "soc_niedrig": "Charge trop faible", "bms_fehler": "Défaut de batterie", "nicht_verriegelt": "Non verrouillé"},
                       "en": {**_GATE["en"], "laeuft": "Running", "motorhaube_offen": "Bonnet open",
@@ -298,22 +342,26 @@ STATES = {
                       "da": {**_GATE["da"], "laeuft": "Klimaanlægget kører", "motorhaube_offen": "Motorhjelmen er åben",
                              "soc_niedrig": "Lavt batteriniveau", "bms_fehler": "Batterifejl",
                              "nicht_verriegelt": "Bilen er ikke låst"}},
-    "body_status": {"sl": {**_GATE["sl"], "session": "Seja poteka"},
+    "body_status": {"he": {**_GATE["he"], "session": "פעולה מתבצעת"},
+                    "sl": {**_GATE["sl"], "session": "Seja poteka"},
                     "nl": {**_GATE["nl"], "session": "Sessie actief"},
                     "fr": {**_GATE["fr"], "session": "Session en cours"},
                     "en": {**_GATE["en"], "session": "Session running"},
                     "de": {**_GATE["de"], "session": "Sitzung läuft"},
                     "da": {**_GATE["da"], "session": "Aktiv session"}},
-    "position": {"sl": {"driving": "Vožnja"},
+    "position": {"he": {"driving": "בנסיעה"},
+                 "sl": {"driving": "Vožnja"},
                  "nl": {"driving": "Rijdt"},
                  "fr": {"driving": "En route"},
                  "en": {"driving": "Driving"}, "de": {"driving": "Unterwegs"}, "da": {"driving": "Undervejs"}},   # device_tracker DRIVING
     # "… angefordert: Ja" reads better than "An" (no device class fits a reset that waits)
-    "reset_pending": {"sl": {"on": "Da", "off": "Ne"},
+    "reset_pending": {"he": {"on": "כן", "off": "לא"},
+                      "sl": {"on": "Da", "off": "Ne"},
                       "nl": {"on": "Ja", "off": "Nee"},
                       "fr": {"on": "Oui", "off": "Non"},
                       "en": {"on": "Yes", "off": "No"}, "de": {"on": "Ja", "off": "Nein"}, "da": {"on": "Ja", "off": "Nej"}},
-    "precon_seats": {"sl": {"off": "Izklopljeno", "driver": "Voznik", "passenger": "Sovoznik", "both": "Oba"},
+    "precon_seats": {"he": {"off": "כבוי", "driver": "נהג", "passenger": "נוסע", "both": "שניהם"},
+                     "sl": {"off": "Izklopljeno", "driver": "Voznik", "passenger": "Sovoznik", "both": "Oba"},
                      "nl": {"off": "Uit", "driver": "Bestuurder", "passenger": "Passagier", "both": "Beide"},
                      "fr": {"off": "Désactivé", "driver": "Conducteur", "passenger": "Passager", "both": "Les deux"},
                      "en": {"off": "Off", "driver": "Driver", "passenger": "Passenger", "both": "Both"},
