@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from custom_components.adc.const import DOMAIN
 from fake_unit import FakeUnit
@@ -136,6 +137,18 @@ async def test_start_uses_the_settings_and_a_session_shows_on(hass: HomeAssistan
     s = hass.states.get(eid)
     assert s.attributes["temperature"] == 20 and s.attributes["minutes"] == 5
     assert hass.states.get(f"number.{CAR}_precon_minutes").state == "5"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_fahrenheit_target_survives_reload(hass: HomeAssistant, paho) -> None:  # noqa: F811
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    _, entry, _ = await setup_car(hass, paho)
+    eid = f"climate.{CAR}_precon"
+    await hass.services.async_call("climate", "set_temperature", {"entity_id": eid, "temperature": 72.5}, blocking=True)
+    assert hass.states.get(eid).attributes["temperature"] == 72.5
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(eid).attributes["temperature"] == 72.5
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
