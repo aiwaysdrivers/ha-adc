@@ -92,7 +92,8 @@ def _when(hass: HomeAssistant, t: datetime | None) -> str:
     """Format repair timestamps in the installation's local time and language."""
     if t is None:
         return "?"
-    formats = {"de": "%d.%m.%Y %H:%M", "da": "%d.%m.%Y kl. %H.%M"}
+    formats = {"de": "%d.%m.%Y %H:%M", "da": "%d.%m.%Y kl. %H.%M", "fr": "%d/%m/%Y %H:%M",
+               "nl": "%d-%m-%Y %H:%M", "sl": "%d. %m. %Y %H:%M"}
     return dt_util.as_local(t).strftime(formats.get(reasons.language_code(hass.config.language), "%Y-%m-%d %H:%M"))
 
 

@@ -43,7 +43,7 @@ def test_translated_reasons() -> None:
         assert words.keys() == reasons._TEXT["en"].keys()
     result = {"result": "refused", "reason": "not_locked"}
     assert reasons.text(result, "da-DK") == "Bilen er ikke låst"
-    assert reasons.text(result, "fr") == "Car not locked"
+    assert reasons.text(result, "it") == "Car not locked"
 
 
 async def test_attribute_and_cleared_by_the_next(hass: HomeAssistant, paho) -> None:  # noqa: F811

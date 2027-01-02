@@ -1,0 +1,597 @@
+{
+  "config": {
+    "step": {
+      "setup": {
+        "title": "Auto toevoegen (ADC)",
+        "description": "Ga in de auto naar **Instellingen › Verbinden › T-Box › Apparaat toevoegen › Home Assistant**. Voer de getoonde code van 12 tekens in, bijvoorbeeld `XXXX-XXXX-XXXX`. Streepjes en het gebruik van hoofdletters maken niet uit. De code is 10 minuten geldig en kan één keer worden gebruikt.\n\nJe kunt ook de configuratietekst uit de ADC-app (begint met `ADCS1:`) of de tekst van de QR-code van de auto (begint met `OAE1:`) invoeren. Houd de code of tekst geheim totdat je deze hebt gebruikt. Iedereen die erover beschikt, kan een apparaat koppelen.",
+        "data": {
+          "setup": "Code"
+        }
+      },
+      "confirm": {
+        "title": "T-Box bevestigen",
+        "description": "T-Box met ID **{unit}** gevonden (voertuig `{vehicle}`, rol {role}).\n\nVergelijk dit ID met het T-Box-ID in de auto (onder de code) of in de app. Koppel alleen als de ID’s overeenkomen. Als de auto al is ingesteld, gebruikt Home Assistant voortaan deze koppeling en blijven de bestaande entiteiten behouden.",
+        "data": {
+          "name": "Naam van de auto"
+        }
+      },
+      "hmac": {
+        "title": "Inloggegevens voor de broker en opdrachtsleutel (ontwikkelaars)",
+        "description": "Dit formulier is bedoeld voor ontwikkelaars met een T-Box die nog geen eigenaar heeft. Typ ‘hmac’ in het codeveld om het te openen. De MQTT-topics van de auto volgen het patroon `oa/v1/OWNER/VEHICLE/…`. Voer de gedeelde sleutel van de auto in als hexadecimale waarde. De sleutel wordt alleen opgeslagen in Home Assistant. Een T-Box met een eigenaar weigert alle opdrachten die op deze manier worden verzonden.",
+        "data": {
+          "name": "Naam van de auto",
+          "host": "Hostnaam van de broker",
+          "port": "Brokerpoort (TLS)",
+          "username": "Gebruikersnaam voor de broker van deze afzender (niet die van de auto)",
+          "password": "Wachtwoord voor de broker",
+          "owner": "Eigenaar-ID",
+          "vehicle": "Voertuig-ID",
+          "hmac_key": "Opdrachtsleutel (hexadecimaal)"
+        }
+      }
+    },
+    "error": {
+      "setup_prefix": "Dit is geen code van de auto of geldige configuratietekst (ADCS1: / OAE1:).",
+      "setup_damaged": "De configuratietekst is beschadigd of onvolledig. Kopieer de tekst opnieuw.",
+      "setup_version": "Deze configuratietekst is afkomstig uit een nieuwere versie. Werk de ADC-integratie bij.",
+      "setup_code": "De code in de configuratietekst bevat een typefout. Het controleteken klopt niet. Kopieer de tekst opnieuw.",
+      "setup_expired": "Deze code is verlopen. Maak een nieuwe code aan in de auto of in de app.",
+      "cannot_connect": "Geen TLS/MQTT-verbinding met de broker.",
+      "invalid_auth": "De broker heeft de gebruikersnaam of het wachtwoord geweigerd.",
+      "unit_topic_denied": "Met deze inloggegevens mag je de topics van de auto niet lezen op de broker.",
+      "unit_not_found": "Er meldt zich geen T-Box met dit nummer bij de broker. Hoort de code bij deze auto?",
+      "unit_key_mismatch": "De sleutel die de broker toont, hoort niet bij dit T-Box-ID. De koppeling is geweigerd en er is niets verzonden.",
+      "rsp_topic_denied": "Met deze inloggegevens mag je de antwoorden van de T-Box niet ontvangen via de broker.",
+      "no_answer": "De T-Box heeft niet binnen 30 seconden gereageerd en is mogelijk offline. Probeer het opnieuw. Een later antwoord wordt voor deze koppeling bewaard.",
+      "enrol_mac": "De T-Box heeft de code niet geaccepteerd. Na 5 mislukte pogingen vervalt de code. Maak dan een nieuwe code aan in de auto.",
+      "enrol_no_code": "De code is al gebruikt of vervangen. Maak een nieuwe code aan in de auto.",
+      "enrol_code_expired": "De code op de T-Box is verlopen. Maak een nieuwe code aan in de auto.",
+      "enrol_unclaimed": "Deze T-Box heeft nog geen eigenaar. De eigenaar moet de T-Box eerst via de eigen telefoon registreren.",
+      "enrol_refused": "De T-Box heeft de koppeling geweigerd ({why}).",
+      "invalid_key": "De sleutel moet uit minimaal 32 bytes (64 hexadecimale tekens) bestaan.",
+      "acct_pending": "De koppeling met de T-Box is gelukt, maar de server heeft nog geen eigen inloggegevens voor Home Assistant aangemaakt. Probeer het zo nog eens. De code wordt niet opnieuw verzonden.",
+      "acct_failed": "De koppeling met de T-Box is gelukt, maar de server kon geen eigen inloggegevens voor Home Assistant aanmaken ({why}). Probeer het opnieuw. Als het probleem aanhoudt, moet de eigenaar van de auto de server controleren.",
+      "login_check": "De server heeft inloggegevens voor Home Assistant aangemaakt, maar deze werken nog niet ({why}). Probeer het zo nog eens.",
+      "setup_no_enrol_login": "Deze code bevat geen inloggegevens voor het koppelen. De T-Box is nog niet geregistreerd bij de server. Registreer eerst de T-Box en maak daarna een nieuwe code aan.",
+      "short_invalid": "De code van de auto bestaat uit 12 tekens (cijfers en letters, behalve de U), bijvoorbeeld XXXX-XXXX-XXXX.",
+      "short_app_code": "De code onder de QR-code is voor de ADC-app. Gebruik voor Home Assistant de korte code van 12 tekens (Instellingen › Verbinden › T-Box › Apparaat toevoegen › Home Assistant) of de tekst van de QR-code (begint met ‘OAE1:’). Lees die tekst bijvoorbeeld met de camera of Google Lens op een Android-telefoon en plak hem hier. De camera van een iPhone toont de tekst niet.",
+      "short_unknown": "Deze code is onbekend, verlopen of al gebruikt. Maak in de auto een nieuwe code aan via Instellingen › Verbinden › T-Box › Apparaat toevoegen › Home Assistant of kies ‘Nieuwe code’.",
+      "short_rate": "Er zijn te veel onjuiste codes ingevoerd via deze internetverbinding. Probeer het over een uur opnieuw.",
+      "short_unreachable": "aiwaysdrivers.org is niet bereikbaar. Controleer de internetverbinding van Home Assistant en probeer het opnieuw.",
+      "short_gate": "aiwaysdrivers.org gaf een onverwacht antwoord. Probeer het opnieuw. Als het probleem aanhoudt, voer dan de tekst van de QR-code van de auto in."
+    },
+    "abort": {
+      "already_configured": "Deze auto is al ingesteld.",
+      "already_in_progress": "Deze auto wordt al ingesteld.",
+      "paired_again": "Opnieuw gekoppeld. De bestaande configuratie van deze auto gebruikt nu de nieuwe koppeling.",
+      "reauth_successful": "Opnieuw gekoppeld.",
+      "wrong_car": "Deze code hoort bij een andere auto."
+    }
+  },
+  "issues": {
+    "position_off": {
+      "title": "Locatie delen is uitgeschakeld voor {name}",
+      "description": "Home Assistant ontvangt geen locatie van **{name}** omdat het delen van de locatie is uitgeschakeld.\n\nSchakel dit in de auto in via **Instellingen › Verbinden › T-Box › Locatie delen**. Kies **Alleen parkeerlocatie** om alleen te delen waar de auto geparkeerd staat of **Volgen** om de locatie ook tijdens het rijden te delen. Je kunt dit ook instellen in de ADC-app van de eigenaar. Als de schakelaar in de auto niet werkt door oudere T-Box-software, kan het alleen via de ADC-app.\n\nAls je de locatie niet wilt delen, kun je deze melding negeren."
+    },
+    "reset_pending": {
+      "title": "Verzoek om de online diensten van {name} te resetten",
+      "description": "Op {requested} heeft iemand in **{name}** met de sleutel en de auto ingeschakeld een reset van de online diensten aangevraagd. Op **{until}** ontkoppelt de T-Box alle telefoons en deze Home Assistant-installatie van de auto en wist de geschiedenis. Tot die tijd blijft alles werken zoals voorheen.\n\nHeb je dit niet zelf aangevraagd of heeft iemand anders nu de sleutel, bijvoorbeeld een garage of iemand die de auto leent? Kies dan **Reset annuleren** in de ADC-app van de eigenaar. Home Assistant kan de reset niet annuleren. Als de reset de bedoeling is, bijvoorbeeld vanwege de verkoop van de auto, hoef je tot die tijd niets te doen.\n\nNa de reset is Home Assistant normaal gesproken niet meer gekoppeld. Je ziet dan **Online – verbinding verbroken** of een melding dat de server de aanmelding weigert. Verwijder in dat geval de auto hier. De meldingen verdwijnen dan ook. Zodra de online diensten opnieuw zijn ingesteld, kun je de auto met een nieuwe code toevoegen. Staat er na dat tijdstip nog steeds **Online – verbonden**, dan is de reset nog niet uitgevoerd en kun je deze nog annuleren in de ADC-app."
+    },
+    "login_refused": {
+      "title": "De server weigert de aanmelding voor {name}",
+      "description": "De server accepteert de inloggegevens van deze Home Assistant-installatie voor **{name}** niet meer. Dit kan verschillende oorzaken hebben.\n\n- De eigenaar heeft Home Assistant uit de auto verwijderd via de ADC-app of door de toegang met het herstelblad te herstellen.\n- De online diensten van de auto zijn gereset of de eigenaar heeft de auto vrijgegeven, bijvoorbeeld bij verkoop.\n- Het lidmaatschap is beëindigd.\n\nIn deze gevallen is Home Assistant niet meer aan de auto gekoppeld. Verwijder de auto hier om ook deze meldingen te verwijderen. Voeg de auto zo nodig opnieuw toe met een nieuwe code uit de auto.\n\nAls dit allemaal niet van toepassing is, ligt het waarschijnlijk aan de server. De melding verdwijnt vanzelf zodra de aanmelding weer werkt."
+    },
+    "car_left": {
+      "title": "Online diensten van {name} gereset",
+      "description": "De online diensten van **{name}** zijn gereset. Dit is in de auto gedaan of de eigenaar heeft de auto vrijgegeven, bijvoorbeeld bij verkoop. Deze Home Assistant-installatie is daarom niet meer gekoppeld aan de auto.\n\nVerwijder de auto hier om ook deze meldingen te verwijderen. Zodra de online diensten opnieuw zijn ingesteld, kun je de auto met een nieuwe code uit de auto toevoegen."
+    }
+  },
+  "services": {
+    "precon_start": {
+      "name": "Voorverwarmen of koelen starten",
+      "description": "Start de klimaatregeling, de stoelverwarming of beide voor maximaal 10 minuten.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Alleen nodig als er meerdere auto’s zijn."
+        },
+        "temperature": {
+          "name": "Temperatuur",
+          "description": "16–32 °C in stappen van 0,5 °C."
+        },
+        "minutes": {
+          "name": "Duur",
+          "description": "1–10 minuten (de limiet van de auto)."
+        },
+        "seat_level": {
+          "name": "Stand stoelverwarming",
+          "description": "Kies 1–3 of laat dit veld leeg om de stoelverwarming uit te laten."
+        },
+        "seat_driver": {
+          "name": "Bestuurdersstoel",
+          "description": "Verwarm de bestuurdersstoel."
+        },
+        "seat_passenger": {
+          "name": "Passagiersstoel",
+          "description": "Verwarm de passagiersstoel voorin."
+        }
+      }
+    },
+    "precon_stop": {
+      "name": "Voorverwarmen of koelen stoppen",
+      "description": "Stop de sessie die deze afzender heeft gestart.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Alleen nodig als er meerdere auto’s zijn."
+        }
+      }
+    },
+    "climate_set": {
+      "name": "Temperatuur instellen",
+      "description": "Wijzig de gewenste temperatuur tijdens het voorverwarmen of koelen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Alleen nodig als er meerdere auto’s zijn."
+        },
+        "temperature": {
+          "name": "Temperatuur",
+          "description": "16–32 °C in stappen van 0,5 °C."
+        }
+      }
+    },
+    "hv_topup": {
+      "name": "12V-accu bijladen",
+      "description": "Laad de 12V-accu gedurende 1–30 minuten bij vanuit de hoogspanningsaccu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Alleen nodig als er meerdere auto’s zijn."
+        },
+        "minutes": {
+          "name": "Duur",
+          "description": "1–30 minuten."
+        }
+      }
+    },
+    "body_command": {
+      "name": "Verlichting of claxon bedienen",
+      "description": "Laat de lichten knipperen of claxonneer. De auto moet dit toestaan.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Alleen nodig als er meerdere auto’s zijn."
+        },
+        "command": {
+          "name": "Opdracht",
+          "description": "Kies de gewenste functie."
+        }
+      }
+    },
+    "status": {
+      "name": "Status opvragen",
+      "description": "Lees de status uit zonder de auto te wekken.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Alleen nodig als er meerdere auto’s zijn."
+        }
+      }
+    },
+    "seat_set": {
+      "name": "Stoelverwarming inschakelen",
+      "description": "Schakel de stoelverwarming in tijdens het voorverwarmen of koelen. De auto kan dit niet bevestigen, waardoor het resultaat ‘verzonden’ of ‘uitgevoerd’ blijft.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Kies een ADC-auto."
+        },
+        "seat_level": {
+          "name": "Stand",
+          "description": "1–3."
+        },
+        "seat_driver": {
+          "name": "Bestuurder",
+          "description": "Bestuurdersstoel."
+        },
+        "seat_passenger": {
+          "name": "Passagier",
+          "description": "Passagiersstoel."
+        }
+      }
+    },
+    "seat_off": {
+      "name": "Stoelverwarming uitschakelen",
+      "description": "Schakel de stoelverwarming uit.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Kies een ADC-auto."
+        },
+        "seat_driver": {
+          "name": "Bestuurder",
+          "description": "Bestuurdersstoel."
+        },
+        "seat_passenger": {
+          "name": "Passagier",
+          "description": "Passagiersstoel."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "precon_result": {
+        "name": "Resultaat klimaatregeling",
+        "state": {
+          "sent": "Verzonden",
+          "accepted": "Geaccepteerd",
+          "done": "Uitgevoerd",
+          "refused": "Geweigerd",
+          "failed": "Mislukt"
+        }
+      },
+      "body_result": {
+        "name": "Resultaat carrosserieopdracht",
+        "state": {
+          "sent": "Verzonden",
+          "accepted": "Geaccepteerd",
+          "done": "Uitgevoerd",
+          "refused": "Geweigerd",
+          "failed": "Mislukt"
+        }
+      },
+      "status_result": {
+        "name": "Resultaat statusaanvraag",
+        "state": {
+          "sent": "Verzonden",
+          "accepted": "Geaccepteerd",
+          "done": "Uitgevoerd",
+          "refused": "Geweigerd",
+          "failed": "Mislukt"
+        }
+      },
+      "hv_soc": {
+        "name": "Laadniveau hoogspanningsaccu"
+      },
+      "hv_soc_real": {
+        "name": "Werkelijk laadniveau hoogspanningsaccu"
+      },
+      "range": {
+        "name": "Actieradius"
+      },
+      "odometer": {
+        "name": "Kilometerstand"
+      },
+      "speed": {
+        "name": "Snelheid"
+      },
+      "hv_pack_voltage": {
+        "name": "Spanning hoogspanningsaccu"
+      },
+      "hv_pack_current": {
+        "name": "Stroomsterkte hoogspanningsaccu"
+      },
+      "hv_cell_min": {
+        "name": "Laagste celspanning"
+      },
+      "hv_cell_max": {
+        "name": "Hoogste celspanning"
+      },
+      "hv_cell_temp_min": {
+        "name": "Laagste celtemperatuur"
+      },
+      "hv_cell_temp_max": {
+        "name": "Hoogste celtemperatuur"
+      },
+      "hv_soh": {
+        "name": "Conditie hoogspanningsaccu (SoH)"
+      },
+      "hv_data_age": {
+        "name": "Leeftijd van de hoogspanningsaccugegevens"
+      },
+      "12v_voltage": {
+        "name": "Spanning 12V-accu"
+      },
+      "12v_voltage_ibs": {
+        "name": "Spanning 12V-accu (IBS)"
+      },
+      "12v_current": {
+        "name": "Stroomsterkte 12V-accu"
+      },
+      "12v_soc": {
+        "name": "Laadniveau 12V-accu (IBS)"
+      },
+      "12v_soh": {
+        "name": "Conditie 12V-accu (SoH)"
+      },
+      "12v_temp": {
+        "name": "Temperatuur 12V-accu"
+      },
+      "12v_quiescent": {
+        "name": "Ruststroom 12V-accu"
+      },
+      "cabin_temp": {
+        "name": "Binnentemperatuur"
+      },
+      "outside_temp": {
+        "name": "Buitentemperatuur"
+      },
+      "climate_setpoint": {
+        "name": "Gewenste binnentemperatuur"
+      },
+      "fan_level": {
+        "name": "Ventilatorstand"
+      },
+      "sunroof": {
+        "name": "Schuifdak"
+      },
+      "window_fl": {
+        "name": "Raam linksvoor"
+      },
+      "window_fr": {
+        "name": "Raam rechtsvoor"
+      },
+      "window_rl": {
+        "name": "Raam linksachter"
+      },
+      "window_rr": {
+        "name": "Raam rechtsachter"
+      },
+      "tpms_fl": {
+        "name": "Bandenspanning linksvoor"
+      },
+      "tpms_fr": {
+        "name": "Bandenspanning rechtsvoor"
+      },
+      "tpms_rl": {
+        "name": "Bandenspanning linksachter"
+      },
+      "tpms_rr": {
+        "name": "Bandenspanning rechtsachter"
+      },
+      "tpms_fl_temp": {
+        "name": "Bandentemperatuur linksvoor"
+      },
+      "tpms_fr_temp": {
+        "name": "Bandentemperatuur rechtsvoor"
+      },
+      "tpms_rl_temp": {
+        "name": "Bandentemperatuur linksachter"
+      },
+      "tpms_rr_temp": {
+        "name": "Bandentemperatuur rechtsachter"
+      },
+      "vcu_elec_mode": {
+        "name": "Elektrische modus VCU"
+      },
+      "dcdc_lv": {
+        "name": "DC/DC-laagspanning"
+      },
+      "ac_charge_connect": {
+        "name": "AC-laadaansluiting (ruwe waarde)"
+      },
+      "signal": {
+        "name": "Mobiel signaal"
+      },
+      "last_update": {
+        "name": "Laatste update"
+      },
+      "tbox_backup_voltage": {
+        "name": "Spanning reserveaccu T-Box"
+      },
+      "tbox_backup_temp": {
+        "name": "Temperatuur reserveaccu T-Box"
+      },
+      "tbox_backup_ri": {
+        "name": "Interne weerstand reserveaccu T-Box"
+      },
+      "tbox_backup_state": {
+        "name": "Status reserveaccu T-Box"
+      },
+      "tbox_backup_type": {
+        "name": "Type reserveaccu T-Box"
+      },
+      "tbox_mode": {
+        "name": "Modus T-Box"
+      },
+      "tbox_next_checkin": {
+        "name": "Volgende aanmelding T-Box"
+      },
+      "tbox_checkin_failures": {
+        "name": "Mislukte aanmeldingen T-Box"
+      },
+      "tbox_checkins": {
+        "name": "Aanmeldingen T-Box"
+      },
+      "mcu_mode": {
+        "name": "Huidige MCU-status (ruwe waarde)"
+      },
+      "mcu_setmode": {
+        "name": "Ingestelde MCU-bedrijfsmodus (ruwe waarde)"
+      },
+      "mcu_wake_src": {
+        "name": "Activeringsbron MCU (ruwe waarde)"
+      },
+      "vehicle_status": {
+        "name": "Voertuigstatus"
+      },
+      "precon_status": {
+        "name": "Status klimaatregeling",
+        "state": {
+          "bereit": "Gereed",
+          "fahrzeug_an": "Auto aan",
+          "faehrt": "Rijdt",
+          "nicht_in_p": "Niet in P",
+          "unbekannt": "Onbekend",
+          "laeuft": "Actief",
+          "motorhaube_offen": "Motorkap open",
+          "soc_niedrig": "Laadniveau te laag",
+          "bms_fehler": "Accustoring",
+          "nicht_verriegelt": "Niet vergrendeld"
+        }
+      },
+      "body_status": {
+        "name": "Carrosseriestatus",
+        "state": {
+          "bereit": "Gereed",
+          "fahrzeug_an": "Auto aan",
+          "faehrt": "Rijdt",
+          "nicht_in_p": "Niet in P",
+          "unbekannt": "Onbekend",
+          "session": "Sessie actief"
+        }
+      },
+      "12v_stand": {
+        "name": "12 V gemeten"
+      },
+      "hv_stand": {
+        "name": "Hoogspanning gemeten"
+      }
+    },
+    "binary_sensor": {
+      "broker": {
+        "name": "Broker"
+      },
+      "online": {
+        "name": "Online"
+      },
+      "lock": {
+        "name": "Vergrendeling"
+      },
+      "door_fl": {
+        "name": "Portier linksvoor"
+      },
+      "door_fr": {
+        "name": "Portier rechtsvoor"
+      },
+      "door_rl": {
+        "name": "Portier linksachter"
+      },
+      "door_rr": {
+        "name": "Portier rechtsachter"
+      },
+      "hood": {
+        "name": "Motorkap"
+      },
+      "trunk": {
+        "name": "Achterklep"
+      },
+      "awake": {
+        "name": "Voertuigbus actief"
+      },
+      "hv_connected": {
+        "name": "Hoogspanning aangesloten"
+      },
+      "climate_running": {
+        "name": "Klimaatregeling actief"
+      },
+      "hv_soc_low": {
+        "name": "Laadniveau hoogspanningsaccu laag"
+      },
+      "fault": {
+        "name": "Storing"
+      },
+      "plug": {
+        "name": "Laadkabel"
+      },
+      "tpms_warn": {
+        "name": "Bandenspanningswaarschuwing"
+      },
+      "quiescent_over": {
+        "name": "Ruststroom boven grenswaarde"
+      },
+      "tbox_on_backup": {
+        "name": "T-Box werkt op reserveaccu"
+      },
+      "mcu_quiet": {
+        "name": "MCU in rust"
+      },
+      "reset_pending": {
+        "name": "Reset van online diensten aangevraagd",
+        "state": {
+          "on": "Ja",
+          "off": "Nee"
+        }
+      }
+    },
+    "device_tracker": {
+      "position": {
+        "name": "Locatie",
+        "state": {
+          "driving": "Rijdt"
+        }
+      }
+    },
+    "climate": {
+      "precon": {
+        "name": "Klimaatregeling"
+      }
+    },
+    "number": {
+      "precon_minutes": {
+        "name": "Duur klimaatregeling"
+      },
+      "precon_seat_level": {
+        "name": "Stand stoelverwarming bij klimaatregeling"
+      }
+    },
+    "select": {
+      "precon_seats": {
+        "name": "Stoelverwarming bij klimaatregeling",
+        "state": {
+          "off": "Uit",
+          "driver": "Bestuurder",
+          "passenger": "Passagier",
+          "both": "Beide"
+        }
+      }
+    },
+    "button": {
+      "flash": {
+        "name": "Lichten laten knipperen"
+      },
+      "horn": {
+        "name": "Claxon"
+      }
+    }
+  },
+  "exceptions": {
+    "precon_not_ready": {
+      "message": "De klimaatregeling kan nu niet worden gestart ({status}). Zet de auto uit en in de P-stand, sluit alles en vergrendel de auto."
+    },
+    "no_car": {
+      "message": "Er is geen ADC-auto geladen."
+    },
+    "choose_car": {
+      "message": "Er zijn {count} auto’s geladen. Kies een auto met config_entry_id."
+    },
+    "command_interval": {
+      "message": "Wacht minstens {seconds} seconden tussen opdrachten."
+    },
+    "broker_disconnected": {
+      "message": "Geen verbinding met de MQTT-broker."
+    },
+    "publish_failed": {
+      "message": "Kan de opdracht niet verzenden (MQTT-fout {code})."
+    },
+    "invalid_temperature": {
+      "message": "Kies een temperatuur van 16 tot 32 °C in stappen van 0,5 °C."
+    },
+    "no_seat": {
+      "message": "Kies minstens één stoel."
+    },
+    "no_setting": {
+      "message": "Stel een temperatuur in of kies stoelverwarming."
+    }
+  },
+  "selector": {
+    "body_command": {
+      "options": {
+        "flash": "Lichten laten knipperen",
+        "horn": "Claxon"
+      }
+    }
+  }
+}
