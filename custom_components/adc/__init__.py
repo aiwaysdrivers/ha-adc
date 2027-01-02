@@ -8,10 +8,6 @@ Two modes, chosen by the config flow:
 """
 from __future__ import annotations
 
-from datetime import datetime
-import hashlib
-from pathlib import Path
-
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -21,10 +17,11 @@ from homeassistant.exceptions import ServiceValidationError
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.util import dt as dt_util
 
-from . import channel, controls, e2e, reasons, vehicle
+from . import channel, controls, e2e, ui, vehicle, websocket, words
+from .battery import BatteryWatch
 from .client import AdcClient
 from .const import (
     CONF_CLIENT_ID,
@@ -42,12 +39,10 @@ from .const import (
     MODE_E2E,
     SIGNAL_STATE,
 )
+from .timer import TimerWatch
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.CLIMATE, Platform.DEVICE_TRACKER,
              Platform.NUMBER, Platform.SELECT, Platform.SENSOR]
-# the dashboard card shipped with the integration (www/adc-car-card.js + the car pictures), served at this path
-CARD_URL = "/adc_static"
-CARD_JS = "adc-car-card.js"
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 ATTR_ENTRY = "config_entry_id"
 
@@ -88,15 +83,6 @@ SERVICES = {
 }
 
 
-def _when(hass: HomeAssistant, t: datetime | None) -> str:
-    """Format repair timestamps in the installation's local time and language."""
-    if t is None:
-        return "?"
-    formats = {"de": "%d.%m.%Y %H:%M", "da": "%d.%m.%Y kl. %H.%M", "fr": "%d/%m/%Y %H:%M",
-               "he": "%d.%m.%Y %H:%M", "nl": "%d-%m-%Y %H:%M", "sl": "%d. %m. %Y %H:%M"}
-    return dt_util.as_local(t).strftime(formats.get(reasons.language_code(hass.config.language), "%Y-%m-%d %H:%M"))
-
-
 def _client(hass: HomeAssistant, call: ServiceCall) -> AdcClient:
     loaded = [e for e in hass.config_entries.async_entries(DOMAIN) if e.state is ConfigEntryState.LOADED]
     if ATTR_ENTRY in call.data:
@@ -110,7 +96,7 @@ def _client(hass: HomeAssistant, call: ServiceCall) -> AdcClient:
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the services once; each call picks its car."""
+    """Once per start: the services (each call picks its car), the page's commands and the files it is made of."""
     for name, (schema, build) in SERVICES.items():
         async def handle(call: ServiceCall, build=build) -> ServiceResponse:
             client = _client(hass, call)
@@ -118,24 +104,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             rid = await controls.send(client, cmd, req)
             return {"id": rid, "cmd": cmd}
         hass.services.async_register(DOMAIN, name, handle, schema=schema, supports_response=SupportsResponse.OPTIONAL)
-    await _register_card(hass)
+    websocket.async_register(hass)
+    await ui.async_serve(hass)
+    ui.async_watch_his(hass)
     return True
-
-
-async def _register_card(hass: HomeAssistant) -> None:
-    """Serve the card (custom:adc-car-card) and load it on every dashboard — no resource to add by hand. Skipped where
-    Home Assistant runs without its web server (tests)."""
-    if getattr(hass, "http", None) is None:
-        return
-    from homeassistant.components.frontend import add_extra_js_url
-    from homeassistant.components.http import StaticPathConfig
-
-    www = Path(__file__).parent / "www"
-    # the browser caches /adc_static for a long time: the URL carries the card's content hash, so a changed card is
-    # loaded at once after an update (a version alone would miss a card changed without a version bump)
-    digest = await hass.async_add_executor_job(lambda: hashlib.sha256((www / CARD_JS).read_bytes()).hexdigest()[:12])
-    await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(www), cache_headers=True)])
-    add_extra_js_url(hass, f"{CARD_URL}/{CARD_JS}?v={digest}")
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: AdcConfigEntry) -> bool:
@@ -213,8 +185,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: AdcConfigEntry) -> bool:
         if waiting:
             ir.async_create_issue(hass, DOMAIN, issue, is_fixable=False, is_persistent=False,
                                   severity=ir.IssueSeverity.WARNING, translation_key="reset_pending",
-                                  translation_placeholders={"name": entry.title, "until": _when(hass, until),
-                                                            "requested": _when(hass, at)})
+                                  translation_placeholders={"name": entry.title, "until": words.when(hass, until),
+                                                            "requested": words.when(hass, at)})
         elif waiting is False:
             ir.async_delete_issue(hass, DOMAIN, issue)
 
@@ -223,8 +195,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: AdcConfigEntry) -> bool:
     await client.async_start()
     entry.runtime_data = client
     controls.settings(client)                   # the precondition settings the control entities share
+    client.battery_watch = BatteryWatch(hass, entry)
+    await client.battery_watch.async_start()
+    client.timer_watch = TimerWatch(hass, entry)
+    await client.timer_watch.async_start()
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     client.ready()
+    await ui.async_show(hass)                   # the page "Aiways U5" in the menu on the left, with the first car
     return True
 
 
@@ -232,11 +209,17 @@ async def async_unload_entry(hass: HomeAssistant, entry: AdcConfigEntry) -> bool
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         await entry.runtime_data.async_stop()
+        if entry.disabled_by:                   # switched off by the user; a reload leaves the page where it is
+            ui.async_hide(hass, entry)
     return unloaded
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """The car is gone from Home Assistant: so are its hints."""
+    """The car is gone from Home Assistant: so are its page (with the last car), its hints and what was kept for it — its key for
+    the position, its command counter, the last 12 V level, what became of its timer."""
+    ui.async_hide(hass, entry)
+    for kept in ("e2e", "ctr", "battery", "timer"):
+        await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.{kept}").async_remove()
     ir.async_delete_issue(hass, DOMAIN, ISSUE_POSITION_OFF.format(entry.entry_id))
     ir.async_delete_issue(hass, DOMAIN, ISSUE_RESET_PENDING.format(entry.entry_id))
     ir.async_delete_issue(hass, DOMAIN, ISSUE_LOGIN_REFUSED.format(entry.entry_id))

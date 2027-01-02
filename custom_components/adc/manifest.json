@@ -2,8 +2,7 @@
   "domain": "adc",
   "name": "ADC (AiwaysDriversCommunity)",
   "after_dependencies": [
-    "frontend",
-    "http"
+    "panel_custom"
   ],
   "categories": [
     "vehicles_transport.cars_evs"
@@ -14,6 +13,11 @@
     "mqtt",
     "cloud"
   ],
+  "dependencies": [
+    "frontend",
+    "http",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/aiwaysdrivers/ha-adc",
   "integration_type": "device",
   "iot_class": "cloud_push",
@@ -21,5 +25,5 @@
   "requirements": [
     "paho-mqtt>=2.1.0"
   ],
-  "version": "0.6.0"
+  "version": "0.7.0"
 }

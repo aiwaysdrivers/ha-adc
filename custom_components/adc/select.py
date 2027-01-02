@@ -8,11 +8,13 @@ from __future__ import annotations
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import slugify
 
 from . import AdcConfigEntry, controls
+from .const import SIGNAL_PAGE
 from .sensor import device_info
 
 
@@ -43,6 +45,8 @@ class PreconSeats(SelectEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         if (last := await self.async_get_last_state()) is not None and last.state in controls.SEATS:
             controls.settings(self._entry.runtime_data).seats = last.state
+        self.async_on_remove(async_dispatcher_connect(          # a start from the page brought its own settings
+            self.hass, SIGNAL_PAGE.format(self._entry.entry_id), self.async_write_ha_state))
 
     async def async_select_option(self, option: str) -> None:
         client = self._entry.runtime_data

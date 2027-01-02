@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 import json
 import logging
 import time
+from typing import TYPE_CHECKING
 
 import paho.mqtt.client as mqtt
 
@@ -32,6 +33,8 @@ from . import channel, e2e, vehicle
 from .session import BrokerSession, SessionError
 from .const import (
     ACCT_RETRY_S,
+    ASK_AFTER_S,
+    BODY_S,
     DOMAIN,
     LOGIN_GONE_S,
     MIN_INTERVAL_S,
@@ -39,10 +42,15 @@ from .const import (
     POS_WAIT_S,
     RESULT_WAIT_S,
     SIGNAL_CONNECTION,
+    SIGNAL_PAGE,
     SIGNAL_POSITION,
     SIGNAL_RESULT,
     SIGNAL_STATE,
 )
+
+if TYPE_CHECKING:
+    from .battery import BatteryWatch
+    from .timer import TimerWatch
 
 _LOGGER = logging.getLogger(__name__)
 _INTERNAL = ("key.get", "acct.set")        # the key manager's own commands: never shown in the result sensors
@@ -91,6 +99,15 @@ class AdcClient:
         self._host, self._port = host, port
         self.vstate: dict | None = None         # the car's last own state (<base>/state)
         self.car_online: bool | None = None     # <base>/availability
+        # the T-Box's own schedules as it last said them (in every state and in the answer to schedule.list), and whether it
+        # lets THIS Home Assistant read and change them: a pairing made before they were offered gets "role". None = not known
+        self.schedules: dict | None = None
+        self.may_schedule: bool | None = None
+        self.schedule_lock = asyncio.Lock()      # one change of them at a time (websocket.py)
+        self.turn_lock = asyncio.Lock()          # one command of the page at a time (async_turn)
+        self._asking: set[str] = set()           # questions of the page on their way (async_ask_once)
+        self.battery_watch: BatteryWatch | None = None
+        self.timer_watch: TimerWatch | None = None
         if device is not None:
             self._store: Store = Store(hass, 1, f"{DOMAIN}.{entry_id}.e2e")
             # the private id the config flow drew — it continues the flow's persistent session; entries made before it
@@ -151,8 +168,9 @@ class AdcClient:
         if self._pos_timer is not None:
             self._pos_timer.cancel()
             self._pos_timer = None
-        for rid in list(self._pending):
+        for rid, pending in list(self._pending.items()):
             self._drop(rid)
+            self._tell(pending, self._silence(pending, rid))      # nobody waits for ever
 
         def _stop() -> None:
             self._mqtt.disconnect()
@@ -239,6 +257,8 @@ class AdcClient:
             _LOGGER.info("%s: the car left — its connected services are being reset (it cleared its state)", self.base)
         elif isinstance(st, dict):
             self.left = False
+            if isinstance(st.get("schedules"), dict):
+                self.schedules = st["schedules"]
         self.vstate = st
         async_dispatcher_send(self.hass, SIGNAL_STATE.format(self.entry_id))
 
@@ -407,7 +427,32 @@ class AdcClient:
                      result.get("reason", ""))
         if result.get("result") in channel.FINAL_RESULTS:
             self._drop(result["id"])    # a start stays pending until its session ends
+        self._read_answer(pending["cmd"], result)
+        self._tell(pending, result)
         self._report(pending["kind"], result)
+
+    @callback
+    def _read_answer(self, cmd: str, answer: dict) -> None:
+        """What a read brought. `status`: the T-Box answers with its whole state and publishes nothing for it, so the answer is
+        the new state. `schedule.list`: its schedules. Any schedule command says whether this pairing may use them."""
+        state = answer.pop("state", None)
+        done = answer.get("result") == "done"
+        if cmd == "status" and done and isinstance(state, dict):
+            self._handle_state(state)
+        if cmd.startswith("schedule."):
+            if answer.get("result") == "refused" and answer.get("reason") in ("role", "not_enabled"):
+                self.may_schedule = False            # until it is paired again: that makes a new client
+            elif done and self.may_schedule is None:
+                self.may_schedule = True
+            if cmd == "schedule.list" and done and isinstance(answer.get("schedules"), dict):
+                self.schedules = answer["schedules"]
+            async_dispatcher_send(self.hass, SIGNAL_PAGE.format(self.entry_id))
+
+    @callback
+    def _tell(self, pending: dict | None, answer: dict) -> None:
+        """Hand the first answer to whoever waits for it (async_ask)."""
+        if pending is not None and (waiter := pending.get("waiter")) is not None and not waiter.done():
+            waiter.set_result(answer)
 
     @callback
     def _handle_e2e(self, msg: dict) -> None:
@@ -466,6 +511,8 @@ class AdcClient:
         _LOGGER.info("%s: %s id=%s -> %s %s", self.base, cmd, rid, view["result"], view.get("reason") or "")
         if view["result"] in channel.FINAL_RESULTS or "stage" not in body:
             self._drop(rid)             # a start stays pending until its session ends
+        self._read_answer(cmd, view)
+        self._tell(pending, view)
         if cmd not in _INTERNAL:
             self._report(pending["kind"] if pending else channel.kind_of(cmd), view)
         elif cmd == "acct.set" and view["result"] != "done":
@@ -481,9 +528,10 @@ class AdcClient:
             for rid, pending in list(self._pending.items()):
                 if not pending["answered"]:
                     self._drop(rid)
+                    refused = {"result": "refused", "reason": why, "cmd": pending["cmd"], "id": rid, "ts_ms": body.get("ts")}
+                    self._tell(pending, refused)
                     if pending["cmd"] not in _INTERNAL:
-                        self._report(pending["kind"], {"result": "refused", "reason": why, "cmd": pending["cmd"],
-                                                       "id": rid, "ts_ms": body.get("ts")})
+                        self._report(pending["kind"], refused)
         if why == "not_enrolled" and self._on_revoked is not None:
             _LOGGER.warning("%s: this Home Assistant is no longer enrolled on the T-Box — pair it again", self.base)
             self._on_revoked()
@@ -492,6 +540,12 @@ class AdcClient:
     def _drop(self, rid: str) -> None:
         if (pending := self._pending.pop(rid, None)) is not None:
             pending["timer"].cancel()
+
+    @staticmethod
+    def _silence(pending: dict, rid: str) -> dict:
+        """No answer came: whether the car did it is not known."""
+        return {"result": "sent", "reason": f"no answer within {RESULT_WAIT_S} s", "cmd": pending["cmd"], "id": rid,
+                "ts_ms": int(time.time() * 1000)}
 
     @callback
     def _report(self, kind: str, result: dict) -> None:
@@ -503,21 +557,62 @@ class AdcClient:
         if pending and not pending["answered"]:
             self._drop(rid)
             _LOGGER.info("%s: %s id=%s -> no answer within %s s", self.base, pending["cmd"], rid, RESULT_WAIT_S)
+            silence = self._silence(pending, rid)
+            self._tell(pending, silence)
             if pending["cmd"] not in _INTERNAL:
-                self._report(pending["kind"], {"result": "sent", "reason": f"no answer within {RESULT_WAIT_S} s",
-                                               "cmd": pending["cmd"], "id": rid, "ts_ms": int(time.time() * 1000)})
+                self._report(pending["kind"], silence)
 
-    async def async_send(self, cmd: str, req: dict) -> str:
+    async def async_send(self, cmd: str, req: dict, waiter: asyncio.Future[dict] | None = None) -> str:
         """Validate, sign and publish one command. ValueError = refused here; ConnectionError = not sent.
-        The same names and arguments in both modes."""
+        The same names and arguments in both modes. `waiter` gets the first answer."""
         args = channel.validate(cmd, req)
-        actuation = cmd not in channel.STOP_CMDS and cmd not in channel.READ_CMDS
+        actuation = cmd not in (*channel.STOP_CMDS, *channel.READ_CMDS, *channel.STORE_CMDS)
         if actuation and time.time() - self._last_actuation < MIN_INTERVAL_S:
             raise channel.CommandError("command_interval", f"the last command was less than {MIN_INTERVAL_S} s ago",
                                        seconds=str(MIN_INTERVAL_S))
-        return await self._publish(cmd, args, actuation)
+        return await self._publish(cmd, args, actuation, waiter)
 
-    async def _publish(self, cmd: str, args: dict, actuation: bool) -> str:
+    async def async_turn(self) -> None:
+        """Wait until the next command may go out, where async_send would refuse it: MIN_INTERVAL_S after the last one — and not while a
+        flash of ours is under way, the T-Box would only say "busy". For the page: it asks before each command, so nobody sends one
+        twice by accident. Call it with `turn_lock`, and async_send right after it."""
+        while True:
+            now = time.time()
+            left = self._last_actuation + MIN_INTERVAL_S - now
+            if left <= 0 and not any(p["kind"] == "body" and now - p["t"] < BODY_S for p in self._pending.values()):
+                return
+            await asyncio.sleep(max(left, 0.2))
+
+    async def async_ask(self, cmd: str, req: dict | None = None) -> dict:
+        """Send one command and wait for its first answer (a read's or a stored schedule's is its only one), in the result
+        sensors' words: result = done / accepted / refused / failed — or sent + a reason when the car does not answer."""
+        waiter: asyncio.Future[dict] = self.hass.loop.create_future()
+        await self.async_send(cmd, req or {}, waiter)
+        return await waiter
+
+    async def async_ask_once(self) -> None:
+        """Somebody opened the page. The T-Box reports by itself at once on a change, else only every 10 minutes: ask it ONCE for
+        its state when its last report is older than ASK_AFTER_S — not on a timer, and only while the car is there. And, once
+        per start, whether this pairing may use the schedules (`role` = it has to be paired again)."""
+        wanted = []
+        if self.connected and self.car_online:
+            at = vehicle.ms_time(vehicle.get(self.vstate, "utc_ms"))
+            if at is None or time.time() - at.timestamp() > ASK_AFTER_S:
+                wanted.append("status")
+            if self.may_schedule is None:
+                wanted.append("schedule.list")
+        for cmd in wanted:
+            if cmd in self._asking:
+                continue                             # another tab opened the page a moment ago
+            self._asking.add(cmd)
+            try:
+                await self.async_ask(cmd)
+            except (ConnectionError, ValueError) as err:
+                _LOGGER.info("%s: %s not asked (%s)", self.base, cmd, err)
+            finally:
+                self._asking.discard(cmd)
+
+    async def _publish(self, cmd: str, args: dict, actuation: bool, waiter: asyncio.Future[dict] | None = None) -> str:
         if not self.connected:
             raise BrokerError()
         now = time.time()
@@ -539,7 +634,7 @@ class AdcClient:
         cutoff = now - PENDING_KEEP_S
         for old in [r for r, p in self._pending.items() if p["t"] < cutoff]:
             self._drop(old)
-        self._pending[rid] = {"cmd": cmd, "kind": kind, "t": now, "answered": False,
+        self._pending[rid] = {"cmd": cmd, "kind": kind, "t": now, "answered": False, "waiter": waiter,
                               "timer": self.hass.loop.call_later(RESULT_WAIT_S, self._no_answer, rid)}
         if cmd not in _INTERNAL:
             self._report(kind, {"result": "sent", "cmd": cmd, "id": rid, "ts_ms": int(now * 1000), "args": args})

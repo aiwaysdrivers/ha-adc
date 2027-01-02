@@ -3,7 +3,7 @@
     "step": {
       "setup": {
         "title": "Tilføj en bil (ADC)",
-        "description": "Vælg **Indstillinger › Forbindelse › T-Box › Tilføj en enhed › Home Assistant** i bilen. Indtast koden på 12 tegn, f.eks. `XXXX-XXXX-XXXX`. Du kan udelade bindestreger og bruge både store og små bogstaver. Koden gælder i 10 minutter og kan kun bruges én gang.\n\nDu kan også indsætte opsætningsstrengen fra ADC-appen (begynder med `ADCS1:`) eller teksten fra bilens QR-kode (begynder med `OAE1:`). Hold koden og teksten for dig selv, indtil de er brugt. Andre kan bruge dem til at parre en enhed med bilen.",
+        "description": "Tænd bilen med nøglen inde i bilen. Vælg **Indstillinger › Forbindelse › T-Box › Tilføj en enhed › Home Assistant** i bilen. Indtast koden på 12 tegn, f.eks. `XXXX-XXXX-XXXX`. Du kan udelade bindestreger og bruge både store og små bogstaver. Koden gælder i 10 minutter og kan kun bruges én gang.\n\nDu kan også indsætte opsætningsstrengen fra ADC-appen (begynder med `ADCS1:`) eller teksten fra bilens QR-kode (begynder med `OAE1:`). Hold koden og teksten for dig selv, indtil de er brugt. Andre kan bruge dem til at parre en enhed med bilen.",
         "data": {
           "setup": "Kode"
         }
@@ -66,6 +66,9 @@
       "paired_again": "Bilen er parret igen. Home Assistant bruger nu den nye parring til den eksisterende bil.",
       "reauth_successful": "Bilen er parret igen.",
       "wrong_car": "Koden tilhører en anden bil."
+    },
+    "create_entry": {
+      "default": "Siden **Aiways U5** er nu i menuen til venstre."
     }
   },
   "issues": {
@@ -84,6 +87,10 @@
     "car_left": {
       "title": "Onlinetjenester nulstillet for {name}",
       "description": "Onlinetjenesterne for **{name}** er nulstillet. Det er enten sket i bilen, eller fordi ejeren har frigivet bilen, f.eks. i forbindelse med salg. Home Assistant er derfor ikke længere parret med bilen.\n\nFjern bilen her for også at fjerne beskederne. Når onlinetjenesterne er sat op igen, kan du tilføje bilen med en ny kode fra bilen."
+    },
+    "two_interfaces": {
+      "title": "»Aiways U5 Klima & Dashboard« er ikke længere nødvendig",
+      "description": "Brugerfladen er nu en del af ADC: siden **Aiways U5** i menuen til venstre, med ugeplan og advarsel om 12 V-batteriet.\n\nHvis begge er installeret, kan bilen starte to gange: Den anden tilføjelses ugeplan kører i Home Assistant, ADC’s ugeplan kører i bilen.\n\nSådan fjerner du den:\n1. **Indstillinger › Enheder & tjenester › Aiways U5 Klima & Dashboard**: Slet posten. Så stopper også dens ugeplan.\n2. Slet dens kort fra dine betjeningspaneler.\n3. **Indstillinger › Betjeningspaneler › ⋮ › Ressourcer**: Slet `/u5_climate/card.js`.\n4. Fjern **Aiways U5 Klima & Dashboard** i Marketplace, og genstart Home Assistant.\n\nDine tider og grænser bliver ikke overført: Indtast dem igen på siden **Aiways U5**."
     }
   },
   "services": {

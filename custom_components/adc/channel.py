@@ -16,13 +16,15 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import time
 
 PRECON_CMDS = ("precon.start", "precon.stop", "climate.set", "hv.topup", "seat.set", "seat.off")
 BODY_CMDS = ("flash", "horn")
 STOP_CMDS = ("precon.stop", "seat.off")          # never rate-limited (the car exempts stops too)
-READ_CMDS = ("status",)
+READ_CMDS = ("status", "schedule.list")
+STORE_CMDS = ("schedule.set", "schedule.delete")  # kept in the T-Box, nothing moves in the car: no rate limit there either
 FINAL_RESULTS = ("refused", "done", "failed")
 
 
@@ -32,7 +34,7 @@ def kind_of(cmd: str) -> str:
         return "body"
     if cmd in PRECON_CMDS:
         return "precon"
-    if cmd in READ_CMDS:
+    if cmd == "status":
         return "status"
     return "other"
 
@@ -97,6 +99,12 @@ def _seat_heat(d):
     return {"level": lvl, **_seats_sel(d)}
 
 
+def _schedule_id(v):
+    if not _is_int(v) or not 1 <= v <= 4:
+        raise ValueError(f"schedule {v!r}: 1-4")
+    return v
+
+
 def validate(cmd: str, req: dict) -> dict:
     """Return the args to send, or raise ValueError — the same rules as the T-Box's."""
     if cmd in BODY_CMDS or cmd in READ_CMDS or cmd == "precon.stop":
@@ -126,4 +134,16 @@ def validate(cmd: str, req: dict) -> dict:
         return _seat_heat(req)
     if cmd == "seat.off":
         return _seats_sel(req)
+    if cmd == "schedule.set":
+        days, at = req.get("days"), req.get("at")
+        if not isinstance(days, str) or not re.fullmatch(r"(?=.*1)[01]{7}", days):
+            raise ValueError(f"days {days!r}: 7 times 0 or 1, Monday first, at least one day")
+        if not isinstance(at, str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at):
+            raise ValueError(f"time {at!r}: HH:MM")
+        on = req.get("on", True)
+        if not isinstance(on, bool):
+            raise ValueError("on must be true/false")
+        return {"id": _schedule_id(req.get("id")), "on": on, "days": days, "at": at, **validate("precon.start", req)}
+    if cmd == "schedule.delete":
+        return {"id": _schedule_id(req.get("id"))}
     raise ValueError(f"command not offered: {cmd!r}")

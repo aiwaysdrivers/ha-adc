@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
 from custom_components.adc import reasons
@@ -31,6 +32,21 @@ def test_words(reason, extra, unlocked, want) -> None:
     assert reasons.text(r, "de", unlocked) == want
 
 
+# everything the T-Box's software can answer to a start, a stop, a flash or a schedule command
+ANSWERS = ("not_locked", "not_armed", "closure_open", "window_not_closed", "bcm_refused", "not_confirmed", "start_failed", "step_failed",
+           "lost_sight: Stale(\"x\")", "role", "not_enabled", "not_enrolled", "rate_limited", "busy", "busy_hold", "busy_12v_topup",
+           "not_started", "queue_full", "mcu_not_ready", "no_session", "not_sent", "no answer within 30 s", "refused: DriverOn",
+           "not_permitted: Moving", "refused: SessionActive", "refused: NotInPark", "refused: BonnetOpen", "refused: HvSocLow",
+           'refused: UnknownValue("x", 7)', 'refused: Stale("x")', 'refused: Fault("VCU", 2)', "refused: DcdcLvLow(90)",
+           "refused: no fresh BCMPowerMode,VCUShftstt")
+
+
+@pytest.mark.parametrize("reason", ANSWERS)
+def test_every_answer_of_the_t_box_has_words(reason) -> None:
+    r = {"result": "failed", "cmd": "precon.start", "reason": reason}
+    assert reasons.key(r) in reasons._TEXT["en"], reasons.key(r)
+
+
 def test_no_words_for_a_success_or_a_pending_answer() -> None:
     assert reasons.text({"result": "done", "reason": "handed_over: DriverOn"}, "de") is None
     assert reasons.text({"result": "accepted", "reason": None}, "de") is None
@@ -47,9 +63,11 @@ def test_translated_reasons() -> None:
 
 
 async def test_attribute_and_cleared_by_the_next(hass: HomeAssistant, paho) -> None:  # noqa: F811
-    """Unlocked, then asleep (lock no longer reported), the start ends not_confirmed."""
+    """Unlocked, then asleep (lock no longer reported), the start ends not_confirmed. The user has renamed the lock."""
     hass.config.language = "de"
     _, entry, state = await setup_car(hass, paho)
+    er.async_get(hass).async_update_entity("binary_sensor.my_u5_lock", new_entity_id="binary_sensor.carport_lock")
+    await hass.async_block_till_done()
     await state({"utc_ms": 1, "bus_asleep": False, "power": 1, "body": {"locked": False}})
     await state({**ASLEEP, "utc_ms": 2, "body": {"locked": None}})
 
@@ -61,4 +79,5 @@ async def test_attribute_and_cleared_by_the_next(hass: HomeAssistant, paho) -> N
     assert st.state == "failed"
     assert st.attributes["reason"] == "not_confirmed"
     assert st.attributes["reason_text"] == "Vom Auto nicht angenommen – zuletzt entriegelt"
+    assert st.attributes["reason_key"] == "not_confirmed_unlocked"      # for the page: in the user's language
     assert "reason_text" not in (await result(result="accepted", reason=None)).attributes

@@ -56,7 +56,7 @@ _GATE_WORDS = {
            "nicht_verriegelt": "Nicht verriegelt"},
     "en": {"bereit": "Ready", "fahrzeug_an": "Car on", "faehrt": "Driving", "nicht_in_p": "Not in P",
            "unbekannt": "Unknown", "laeuft": "Running", "motorhaube_offen": "Bonnet open",
-           "soc_niedrig": "SoC too low", "bms_fehler": "Battery fault", "nicht_verriegelt": "Not locked"},
+           "soc_niedrig": "Charge too low", "bms_fehler": "Battery fault", "nicht_verriegelt": "Not locked"},
 }
 
 

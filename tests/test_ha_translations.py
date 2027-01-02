@@ -77,6 +77,9 @@ def test_position_hint_and_services() -> None:
         for issue in ("login_refused", "car_left"):
             assert set(re.findall(r"\{(\w+)\}", t["issues"][issue]["title"] + t["issues"][issue]["description"])) \
                 == {"name"}, (lang, issue)
+        assert "Aiways U5" in t["config"]["create_entry"]["default"]       # the window after the pairing says where the page is
+        two = t["issues"]["two_interfaces"]["description"]
+        assert "/u5_climate/card.js" in two and [x for x in "1234" if f"\n{x}. " not in two] == []
         assert set(t["services"]) == set(services), lang
         command = services["body_command"]["fields"]["command"]["selector"]["select"]
         assert set(t["selector"][command["translation_key"]]["options"]) == set(command["options"]), lang
@@ -101,4 +104,5 @@ def test_manifest() -> None:
     keys = list(manifest)
     assert keys == ["domain", "name", *sorted(k for k in keys if k not in ("domain", "name"))]
     assert {"codeowners", "documentation", "issue_tracker", "version"} <= set(keys)
-    assert f'const VERSION = "{manifest["version"]}";' in (ADC / "www" / "adc-car-card.js").read_text(encoding="utf-8")
+    for script in ("adc-u5.js", "adc-car-card.js"):
+        assert f'const VERSION = "{manifest["version"]}";' in (ADC / "www" / script).read_text(encoding="utf-8")

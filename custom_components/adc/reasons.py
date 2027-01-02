@@ -28,6 +28,8 @@ _TEXT = {
         "DriverOn": "Bilen er tændt", "SessionActive": "Allerede i gang", "NotInPark": "Ikke i P", "Moving": "Kører",
         "BonnetOpen": "Motorhjelmen er åben", "HvSocLow": "Lavt batteriniveau", "Fault": "Fejl på bilen",
         "DcdcLvLow": "Spændingen på 12 V-batteriet er for lav",
+        "no_values": "Bilen sender ingen data lige nu", "no_session": "Klimaanlægget kører ikke",
+        "not_sent": "Ikke sendt – prøv igen",
     },
     "fr": {
         "not_locked": "Véhicule non verrouillé", "not_armed": "Alarme pas encore activée",
@@ -45,6 +47,8 @@ _TEXT = {
         "SessionActive": "Déjà en cours", "NotInPark": "Hors position P", "Moving": "En route",
         "BonnetOpen": "Capot ouvert", "HvSocLow": "Charge trop faible", "Fault": "Défaut du véhicule",
         "DcdcLvLow": "Tension de la batterie 12 V trop faible",
+        "no_values": "Le véhicule n’envoie pas de données en ce moment", "no_session": "Aucun préconditionnement en cours",
+        "not_sent": "Commande non envoyée – réessayez",
     },
     "nl": {
         "not_locked": "Auto niet vergrendeld", "not_armed": "Alarm nog niet ingeschakeld",
@@ -61,6 +65,8 @@ _TEXT = {
         "not_enabled": "Niet ingeschakeld op deze T-Box", "DriverOn": "Auto aan", "SessionActive": "Al actief",
         "NotInPark": "Niet in P", "Moving": "Rijdt", "BonnetOpen": "Motorkap open",
         "HvSocLow": "Laadniveau te laag", "Fault": "Storing in de auto", "DcdcLvLow": "12V-spanning te laag",
+        "no_values": "De auto stuurt nu geen gegevens", "no_session": "De klimaatregeling is niet actief",
+        "not_sent": "Niet verzonden – probeer het opnieuw",
     },
     "sl": {
         "not_locked": "Vozilo ni zaklenjeno", "not_armed": "Alarm še ni aktiviran",
@@ -78,6 +84,8 @@ _TEXT = {
         "SessionActive": "Že deluje", "NotInPark": "Prestavna ročica ni v položaju P", "Moving": "Vožnja",
         "BonnetOpen": "Pokrov motorja je odprt", "HvSocLow": "Prenizka napolnjenost baterije",
         "Fault": "Napaka na vozilu", "DcdcLvLow": "Prenizka napetost 12-voltnega akumulatorja",
+        "no_values": "Vozilo trenutno ne pošilja podatkov", "no_session": "Predklimatizacija ne deluje",
+        "not_sent": "Ukaz ni bil poslan – poskusite znova",
     },
     "he": {
         "not_locked": "הרכב אינו נעול", "not_armed": "מערכת האזעקה טרם נדרכה",
@@ -94,6 +102,8 @@ _TEXT = {
         "DriverOn": "הרכב פועל", "SessionActive": "כבר פועל", "NotInPark": "לא במצב חניה", "Moving": "בנסיעה",
         "BonnetOpen": "מכסה המנוע פתוח", "HvSocLow": "רמת הטעינה נמוכה מדי", "Fault": "תקלה ברכב",
         "DcdcLvLow": "מתח מצבר 12 וולט נמוך מדי",
+        "no_values": "הרכב אינו שולח נתונים כרגע", "no_session": "המיזוג מראש אינו פועל",
+        "not_sent": "הפקודה לא נשלחה. נסו שוב",
     },
     "de": {
         "not_locked": "Auto nicht verriegelt",
@@ -108,6 +118,9 @@ _TEXT = {
         "step_failed": "Ein Schritt ist fehlgeschlagen",
         "lost_sight": "Keine Werte vom Auto mehr – Zustand unbekannt",
         "no_answer": "Keine Antwort vom Auto",
+        "no_values": "Das Auto liefert gerade keine Werte",
+        "no_session": "Es läuft keine Vorklimatisierung",
+        "not_sent": "Nicht gesendet – bitte erneut versuchen",
         "role": "Für Home Assistant nicht freigegeben",
         "rate_limited": "Zu viele Befehle – später erneut versuchen",
         "busy": "T-Box beschäftigt",
@@ -130,16 +143,24 @@ _TEXT = {
         "step_failed": "A step failed",
         "lost_sight": "No more values from the car – state unknown",
         "no_answer": "No answer from the car",
+        "no_values": "The car sends no values right now",
+        "no_session": "No preconditioning is running",
+        "not_sent": "Not sent – please try again",
         "role": "Not allowed for Home Assistant",
         "rate_limited": "Too many commands – try again later",
         "busy": "T-Box busy",
         "e2e_required": "Home Assistant must be paired again",
         "not_enabled": "Not enabled on this T-Box",
         "DriverOn": "Car on", "SessionActive": "Already running", "NotInPark": "Not in P", "Moving": "Driving",
-        "BonnetOpen": "Bonnet open", "HvSocLow": "SoC too low", "Fault": "Fault on the car",
+        "BonnetOpen": "Bonnet open", "HvSocLow": "Charge too low", "Fault": "Fault on the car",
         "DcdcLvLow": "12 V too low",
     },
 }
+
+
+# the T-Box's own words for things that are the same to whoever reads them
+_SAME = {"no": "no_values", "UnknownValue": "no_values", "Stale": "no_values", "not_started": "busy", "queue_full": "busy",
+         "mcu_not_ready": "busy", "not_enrolled": "e2e_required"}
 
 
 def language_code(language: str | None) -> str:
@@ -148,33 +169,42 @@ def language_code(language: str | None) -> str:
 
 
 def _key(reason: str) -> str:
-    """`refused: Fault("x", 1)` → Fault · `lost_sight: MaxTime` → lost_sight · `busy_hold` → busy · else as it is."""
+    """`refused: Fault("x", 1)` → Fault · `refused: no fresh A,B` → no_values · `lost_sight: MaxTime` → lost_sight ·
+    `busy_hold` → busy · else as it is."""
     head, _, tail = reason.partition(": ")
     if head in ("refused", "not_permitted") and tail:
-        return tail.split("(")[0].split(" ")[0]
+        head = tail.split("(")[0].split(" ")[0]
     if head.startswith("busy"):
         return "busy"
     if reason.startswith("no answer within"):
         return "no_answer"
-    return head
+    return _SAME.get(head, head)
 
 
-def text(result: dict, language: str | None, unlocked: bool | None = None) -> str | None:
-    """The reason of an unsuccessful result; None for a success or an answer still to come. `unlocked` = the last
-    known lock state (None = unknown), only used for a precondition start the car did not confirm."""
+def key(result: dict, unlocked: bool | None = None) -> str | None:
+    """Which reason an unsuccessful result has: a key of _TEXT, or the T-Box's own word when it is not listed; None for a
+    success or an answer still to come. The page has its own text for each key, in the language of whoever looks at it.
+    `unlocked` = the last known lock state (None = unknown), only used for a precondition start the car did not confirm."""
     reason = result.get("reason")
     if result.get("result") not in ("failed", "refused") and not (result.get("result") == "sent" and reason):
         return None
     if not reason:
         return None
-    words = _TEXT.get(language_code(language), _TEXT["en"])
-    key = _key(str(reason))
-    if key == "not_confirmed":
+    found = _key(str(reason))
+    if found == "not_confirmed":
         if result.get("cmd") != "precon.start" or unlocked is False:
-            key = "not_confirmed_locked"          # the lock is no explanation here
-        elif unlocked:
-            key = "not_confirmed_unlocked"
-    out = words.get(key, str(reason))
-    if key == "bcm_refused" and result.get("bcm_fail_text"):
+            return "not_confirmed_locked"         # the lock is no explanation here
+        if unlocked:
+            return "not_confirmed_unlocked"
+    return found
+
+
+def text(result: dict, language: str | None, unlocked: bool | None = None) -> str | None:
+    """The same in words, in this language; English where there are none."""
+    if (found := key(result, unlocked)) is None:
+        return None
+    words = _TEXT.get(language_code(language), _TEXT["en"])
+    out = words.get(found, str(result["reason"]))
+    if found == "bcm_refused" and result.get("bcm_fail_text"):
         out += f": {result['bcm_fail_text']}"
     return out

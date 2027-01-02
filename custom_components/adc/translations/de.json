@@ -3,7 +3,7 @@
     "step": {
       "setup": {
         "title": "Auto hinzufügen (ADC)",
-        "description": "Im Auto: **Einstellungen › Verbindungsassistent › T-Box › Gerät hinzufügen › Home Assistant**. Gib den Code ein, den das Auto zeigt (12 Zeichen wie `XXXX-XXXX-XXXX`; Bindestriche sowie Groß- und Kleinschreibung sind egal). Er gilt 10 Minuten und nur einmal.\n\nEbenfalls möglich: die Einrichtungszeile aus der ADC-App (beginnt mit `ADCS1:`) oder der Text des QR-Codes im Auto (beginnt mit `OAE1:`). Gib sie nicht weiter, solange sie nicht benutzt sind: Wer sie hat, kann koppeln.",
+        "description": "Schalte das Auto ein, mit dem Schlüssel im Auto. Auf der Head-Unit: **Einstellungen › Verbindungsassistent › T-Box › Gerät hinzufügen › Home Assistant**. Gib den Code ein, den das Auto zeigt (12 Zeichen wie `XXXX-XXXX-XXXX`; Bindestriche sowie Groß- und Kleinschreibung sind egal). Er gilt 10 Minuten und nur einmal.\n\nEbenfalls möglich: die Einrichtungszeile aus der ADC-App (beginnt mit `ADCS1:`) oder der Text des QR-Codes im Auto (beginnt mit `OAE1:`). Gib sie nicht weiter, solange sie nicht benutzt sind: Wer sie hat, kann koppeln.",
         "data": {
           "setup": "Code"
         }
@@ -66,6 +66,9 @@
       "paired_again": "Neu gekoppelt: Der vorhandene Eintrag dieses Autos nutzt jetzt diese Kopplung.",
       "reauth_successful": "Neu gekoppelt.",
       "wrong_car": "Dieser Code gehört zu einem anderen Auto."
+    },
+    "create_entry": {
+      "default": "Die Seite **Aiways U5** ist jetzt im Menü links."
     }
   },
   "issues": {
@@ -84,6 +87,10 @@
     "car_left": {
       "title": "{name}: vernetzte Dienste zurückgesetzt",
       "description": "**{name}** hat seine vernetzten Dienste zurückgesetzt – nach einem Zurücksetzen am Auto oder weil der Besitzer das Auto freigegeben hat (z. B. beim Verkauf). Dieses Home Assistant ist damit nicht mehr mit dem Auto gekoppelt.\n\nEntferne das Auto hier (damit verschwinden auch diese Hinweise). Nach einer neuen Einrichtung der vernetzten Dienste lässt es sich mit einem neuen Code aus dem Auto wieder hinzufügen."
+    },
+    "two_interfaces": {
+      "title": "„Aiways U5 Klima & Dashboard“ wird nicht mehr gebraucht",
+      "description": "Die Oberfläche ist jetzt in ADC enthalten: die Seite **Aiways U5** im Menü links, mit Wochenplan und Warnung für die 12-V-Batterie.\n\nSind beide installiert, kann das Auto zweimal starten: Der Wochenplan jenes Add-ons läuft in Home Assistant, der von ADC läuft im Auto.\n\nSo entfernst du es:\n1. **Einstellungen › Geräte & Dienste › Aiways U5 Klima & Dashboard**: den Eintrag löschen. Damit stoppt auch sein Wochenplan.\n2. Seine Karte aus deinen Dashboards löschen.\n3. **Einstellungen › Dashboards › ⋮ › Ressourcen**: `/u5_climate/card.js` löschen.\n4. **Aiways U5 Klima & Dashboard** im Marketplace entfernen und Home Assistant neu starten.\n\nDeine Zeiten und Grenzwerte werden nicht übernommen: Trage sie auf der Seite **Aiways U5** noch einmal ein."
     }
   },
   "services": {

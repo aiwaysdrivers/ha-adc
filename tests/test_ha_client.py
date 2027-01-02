@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 import json
+import time
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -144,6 +145,18 @@ async def test_end_to_end_client(hass: HomeAssistant, paho, hass_storage) -> Non
     await hass.async_block_till_done()
     s = hass.states.get("sensor.test_u5_body_result")
     assert (s.state, s.attributes["reason"], s.attributes["cmd"]) == ("refused", "role", "flash")
+
+    # "refresh status": the T-Box ANSWERS with its state and publishes nothing for it (a read) — the answer is the new state
+    now = int(time.time() * 1000)
+    fake.deliver(*unit.engine_result(dv.dev, dev_info.ctr, "status", "done", None, {"state": {"utc_ms": now, "range_km": 244, "power": 3}}))
+    await hass.async_block_till_done()
+    assert float(hass.states.get("sensor.test_u5_range").state) == 244
+    assert hass.states.get("sensor.test_u5_last_update").state not in ("unknown", "unavailable")
+    # a refused one (or one without a state) leaves the values alone
+    fake.deliver(*unit.engine_result(dv.dev, dev_info.ctr, "status", "refused", "role", {"state": {"range_km": 1}}))
+    fake.deliver(*unit.engine_result(dv.dev, dev_info.ctr, "status", "done"))
+    await hass.async_block_till_done()
+    assert float(hass.states.get("sensor.test_u5_range").state) == 244
 
     # a revocation elsewhere: the new epoch is unwrapped and kept
     for topic, payload in unit.rekey():

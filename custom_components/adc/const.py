@@ -26,6 +26,8 @@ ACCT_RETRY_S = 6 * 3600     # while the own login is pending: ask again (the T-B
 RESULT_WAIT_S = 30          # no answer at all within this ⇒ the result stays "sent" with a reason
 PENDING_KEEP_S = 30 * 60    # a preconditioning reports its end up to 10 min (+ stop retries) after the start
 MIN_INTERVAL_S = 5          # local double-tap guard for actuations; stops are never held back
+ASK_AFTER_S = 60            # opening the page asks the car once for its state when its last report is older than this
+BODY_S = 8                  # a flash or the horn is over within this (the T-Box waits up to 5 s for the lamps) and keeps it busy
 
 # the short code: the server gives the car's pairing text for it ONCE (gate.py)
 GATE_PAIR_FETCH_URL = "https://aiwaysdrivers.org/gate/v1/pair/fetch"
@@ -45,3 +47,4 @@ SIGNAL_RESULT = f"{DOMAIN}_result_{{}}_{{}}"   # .format(entry_id, kind)
 SIGNAL_CONNECTION = f"{DOMAIN}_connection_{{}}"  # .format(entry_id)
 SIGNAL_STATE = f"{DOMAIN}_state_{{}}"  # .format(entry_id): the car's own state / availability changed
 SIGNAL_POSITION = f"{DOMAIN}_position_{{}}"  # .format(entry_id): the decrypted position or None
+SIGNAL_PAGE = f"{DOMAIN}_page_{{}}"  # .format(entry_id): schedules, 12 V warning, paint or the next start's settings changed

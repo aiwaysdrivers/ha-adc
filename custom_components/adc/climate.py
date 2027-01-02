@@ -21,7 +21,7 @@ from homeassistant.util import slugify
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 from . import AdcConfigEntry, controls, vehicle
-from .const import SIGNAL_CONNECTION, SIGNAL_STATE
+from .const import SIGNAL_CONNECTION, SIGNAL_PAGE, SIGNAL_STATE
 from .sensor import device_info
 
 
@@ -106,7 +106,7 @@ class PreconClimate(ClimateEntity, RestoreEntity):
                 t = round(t * 2) / 2
             if t is not None and controls.TEMP_MIN <= t <= controls.TEMP_MAX:
                 controls.settings(self._client).target = t
-        for signal in (SIGNAL_STATE, SIGNAL_CONNECTION):
+        for signal in (SIGNAL_STATE, SIGNAL_CONNECTION, SIGNAL_PAGE):
             self.async_on_remove(async_dispatcher_connect(
                 self.hass, signal.format(self._entry.entry_id), self._on_change))
 

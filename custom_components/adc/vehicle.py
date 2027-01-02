@@ -292,7 +292,7 @@ _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 _MS_MAX = 253_402_300_799_999           # 9999-12-31 23:59:59.999 UTC — a datetime holds nothing later
 
 
-def _ms_time(v: Any) -> datetime | None:
+def ms_time(v: Any) -> datetime | None:
     """UTC ms → an aware datetime; None for anything that is not a readable time (null, ≤ 0, NaN, out of range)."""
     x = _num(v)
     return None if x is None or not 0 < x <= _MS_MAX else _EPOCH + timedelta(milliseconds=x)
@@ -308,9 +308,9 @@ def reset_block(st: Any) -> tuple[bool | None, datetime | None, datetime | None]
     if not isinstance(st, dict) or "reset" not in st:
         return None, None, None
     r = st["reset"]
-    if not isinstance(r, dict) or r.get("pending") is not True or (until := _ms_time(r.get("until_ms"))) is None:
+    if not isinstance(r, dict) or r.get("pending") is not True or (until := ms_time(r.get("until_ms"))) is None:
         return False, None, None
-    return True, until, _ms_time(r.get("at_ms"))
+    return True, until, ms_time(r.get("at_ms"))
 
 
 def reset_pending(st: Any) -> bool | None:

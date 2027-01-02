@@ -1,6 +1,7 @@
 /*
- * custom:adc-car-card — the ADC car on a dashboard, values placed on the car picture.
- * Shipped with the ADC integration (served at /adc_static, loaded on every dashboard — no resource to add).
+ * custom:adc-car-card — the small card of ADC 0.5 and 0.6. Since 0.7 there is ONE interface for the car (adc-u5.js: the page "Aiways U5" and
+ * the card custom:adc-u5-card), and this one is no longer offered in the card picker. It stays defined so that a dashboard that
+ * already uses it goes on working; it gets no further work.
  *
  *   type: custom:adc-car-card
  *   device: <the car's device>        # required (card editor: pick the car)
@@ -13,7 +14,7 @@
  * (grey, with its time), never as live; precondition Start only while the car can accept it, Stop only while it runs,
  * both with a second tap to confirm. Nothing here acts on its own.
  */
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 const BASE = "/adc_static/car";
 const STALE_MIN = 35;
 const START_WAIT_S = 60;       // accepted, but the car does not report the climate as running: say so after this
@@ -226,7 +227,7 @@ const T = {
     not_seen: "Started, but the car does not report a running climate.", ran: "Last run ended at",
     pick: "Pick an ADC car in the card editor.", missing: "No ADC entities found for this device.",
     status: { bereit: "Ready", laeuft: "Running", fahrzeug_an: "Car on", faehrt: "Driving", nicht_in_p: "Not in P",
-      motorhaube_offen: "Bonnet open", soc_niedrig: "SoC too low", bms_fehler: "Battery fault", unbekannt: "Unknown",
+      motorhaube_offen: "Bonnet open", soc_niedrig: "Charge too low", bms_fehler: "Battery fault", unbekannt: "Unknown",
       nicht_verriegelt: "Not locked",
       offline: "Offline" },
     // the vehicle_status sensor's states are fixed German words (dashboards compare them) — shown in English here
@@ -716,12 +717,5 @@ const CSS = `
 
 if (!customElements.get("adc-car-card")) {
   customElements.define("adc-car-card", AdcCarCard);
-  window.customCards = window.customCards || [];
-  window.customCards.push({
-    type: "adc-car-card", preview: true,
-    get name() { return T[lang()].name; },
-    get description() { return T[lang()].description; },
-    documentationURL: "https://github.com/aiwaysdrivers/ha-adc",
-  });
   console.info(`%c ADC-CAR-CARD %c ${VERSION} `, "background:#00CFB4;color:#04201C;font-weight:700", "background:#16191F;color:#F2F4F6");
 }

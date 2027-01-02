@@ -161,6 +161,22 @@ async def test_fahrenheit_target_survives_reload(hass: HomeAssistant, paho) -> N
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_a_restored_fahrenheit_target_is_half_a_degree_celsius_again(hass: HomeAssistant, paho) -> None:  # noqa: F811
+    """21.5 °C is shown as 70.5 °F. Read back it is 21.39, and the car takes half degrees only."""
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    unit, entry, state = await setup_car(hass, paho)
+    eid = f"climate.{CAR}_precon"
+    await hass.services.async_call("climate", "set_temperature", {"entity_id": eid, "temperature": 70.7}, blocking=True)
+    assert hass.states.get(eid).attributes["temperature"] == 70.5
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    paho.last.deliver(f"{BASE}/availability", "online")
+    await state({"power": 1, "bus_asleep": False, "gear_raw": 1, "body": {"locked": True}})
+    await hass.services.async_call("climate", "turn_on", {"entity_id": eid}, blocking=True)
+    assert sent(unit, "precon.start")[0]["climate"] == 21.5
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_seat_heating(hass: HomeAssistant, paho) -> None:  # noqa: F811
     unit, entry, state = await setup_car(hass, paho, allow=["precon.start", "precon.stop", "seat.set", "seat.off"])
     await enable(hass, entry, f"select.{CAR}_precon_seats", f"number.{CAR}_precon_seat_level")

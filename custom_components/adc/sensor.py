@@ -1,6 +1,7 @@
 """Result sensors: the state is the car's last answer to OUR command (sent/accepted/done/refused/failed),
 the attributes are that answer as the car sent it (reason, bcm_fail_text, utc_ms …) plus cmd and ts_ms — and, when it did
-not succeed, `reason_text` = the reason in words (reasons.py), for the card and for automations.
+not succeed, `reason_text` = the reason in words (reasons.py), for the card and for automations, and `reason_key` = the same
+as a word the page translates.
 Entity ids are SET from the car name: sensor.<car>_precon_result, sensor.<car>_body_result … Not left to HA: it would put
 the device name in front of every id as well (sensor.aiways_u5_adc_aiways_u5_precon_result)."""
 from __future__ import annotations
@@ -9,6 +10,7 @@ from typing import Any
 
 from homeassistant.components.sensor import RestoreSensor, SensorEntity
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -74,10 +76,13 @@ class ResultSensor(SensorEntity, RestoreEntity):
     def _on_result(self, result: dict) -> None:
         self._attr_native_value = result.get("result", "unknown")
         self._attrs = {k: v for k, v in result.items() if k not in _BULK}
-        # HA lock class: on = unlocked; the entity keeps the last known state while the car sleeps
-        lock = self.hass.states.get(f"binary_sensor.{slugify(self._entry.title)}_lock")
-        if why := reasons.text(result, self.hass.config.language, {"on": True, "off": False}.get(lock.state) if lock else None):
+        # HA lock class: on = unlocked; the entity (whatever it is called) keeps the last known state while the car sleeps
+        name = er.async_get(self.hass).async_get_entity_id("binary_sensor", DOMAIN, f"{self._entry.entry_id}_state_lock")
+        lock = self.hass.states.get(name) if name else None
+        unlocked = {"on": True, "off": False}.get(lock.state) if lock else None
+        if why := reasons.text(result, self.hass.config.language, unlocked):
             self._attrs["reason_text"] = why
+            self._attrs["reason_key"] = reasons.key(result, unlocked)
         self.async_write_ha_state()
 
 

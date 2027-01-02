@@ -16,6 +16,8 @@ from cryptography.hazmat.primitives.asymmetric import ed25519, x25519
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
+from fake_schedules import Schedules
+
 RAW = dict(encoding=serialization.Encoding.Raw, format=serialization.PublicFormat.Raw)
 DEFAULT_ALLOW = ["status", "precon.start", "precon.stop", "climate.set"]
 SESSION_CMDS = ("precon.start", "hv.topup")                  # accepted first, the closing result later
@@ -60,6 +62,8 @@ class FakeUnit:
         self.own_logins, self.mediator = own_logins, mediator or (lambda user, acct: (True, None))
         self.hold_notices = False
         self.held: list[tuple[str, str]] = []
+        self.schedules = Schedules()                         # its own four; also in every state
+        self.values: dict = {}                               # what its state says besides them
 
     # ---- what the unit publishes -----------------------------------------------------------------------------
     @property
@@ -68,6 +72,10 @@ class FakeUnit:
 
     def unit_message(self) -> str:
         return compact({"v": 1, "unit": self.id, "pub": self.pub, **({"acct": True} if self.own_logins else {})})
+
+    def state(self) -> dict:
+        """What it publishes on …/state and answers to `status`."""
+        return {**self.values, "schedules": self.schedules.block()}
 
     def rsp(self, dev: str) -> str:
         return f"{self.base}/e2e/rsp/{dev}"
@@ -194,8 +202,16 @@ class FakeUnit:
                     self._acct_notice(dev, body["args"])
             if d["role"] == "integration" and cmd not in self.allow:
                 return [self.result(dev, ctr, cmd, False, "role")]
-            if cmd in SESSION_CMDS:
-                return [self.engine_result(dev, ctr, cmd, "accepted"),
-                        self.engine_result(dev, ctr, cmd, *self.closing.get(cmd, ("done", "time_up", None)))]
-            return [self.engine_result(dev, ctr, cmd, *self.closing.get(cmd, ("done", "confirmed", None)))]
+            return self.run(dev, ctr, cmd, body["args"])
         return []
+
+    def run(self, dev: str, ctr: int, cmd: str, args: dict) -> list[tuple[str, str]]:
+        """What the car does with a command the device may send (tools/realtest/car.py has a car that takes its time)."""
+        if cmd == "status":                                    # a read: answered, published nowhere
+            return [self.engine_result(dev, ctr, cmd, "done", None, {"state": self.state()})]
+        if cmd.startswith("schedule."):
+            return [self.engine_result(dev, ctr, cmd, *self.schedules.handle(cmd, args))]
+        if cmd in SESSION_CMDS:
+            return [self.engine_result(dev, ctr, cmd, "accepted"),
+                    self.engine_result(dev, ctr, cmd, *self.closing.get(cmd, ("done", "time_up", None)))]
+        return [self.engine_result(dev, ctr, cmd, *self.closing.get(cmd, ("done", "confirmed", None)))]

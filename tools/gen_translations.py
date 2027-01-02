@@ -334,7 +334,7 @@ STATES = {
                       "nl": {**_GATE["nl"], "laeuft": "Actief", "motorhaube_offen": "Motorkap open", "soc_niedrig": "Laadniveau te laag", "bms_fehler": "Accustoring", "nicht_verriegelt": "Niet vergrendeld"},
                       "fr": {**_GATE["fr"], "laeuft": "En cours", "motorhaube_offen": "Capot ouvert", "soc_niedrig": "Charge trop faible", "bms_fehler": "Défaut de batterie", "nicht_verriegelt": "Non verrouillé"},
                       "en": {**_GATE["en"], "laeuft": "Running", "motorhaube_offen": "Bonnet open",
-                             "soc_niedrig": "SoC too low", "bms_fehler": "Battery fault",
+                             "soc_niedrig": "Charge too low", "bms_fehler": "Battery fault",
                              "nicht_verriegelt": "Not locked"},
                       "de": {**_GATE["de"], "laeuft": "Läuft", "motorhaube_offen": "Motorhaube offen",
                              "soc_niedrig": "Ladestand zu niedrig", "bms_fehler": "Batteriefehler",

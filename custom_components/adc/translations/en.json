@@ -3,7 +3,7 @@
     "step": {
       "setup": {
         "title": "Add a car (ADC)",
-        "description": "In the car: **Settings › Connect › T-Box › Add a device › Home Assistant**. Type the code it shows (12 characters like `XXXX-XXXX-XXXX`; dashes and upper or lower case don't matter). It is valid for 10 minutes and works once.\n\nAlso accepted: the setup string from the ADC app (starts with `ADCS1:`) or the text of the car's QR code (starts with `OAE1:`). Keep each of them to yourself until it is used: whoever has it can pair.",
+        "description": "Switch the car on, with the key inside. On the head unit: **Settings › Connect › T-Box › Add a device › Home Assistant**. Type the code it shows (12 characters like `XXXX-XXXX-XXXX`; dashes and upper or lower case don't matter). It is valid for 10 minutes and works once.\n\nAlso accepted: the setup string from the ADC app (starts with `ADCS1:`) or the text of the car's QR code (starts with `OAE1:`). Keep each of them to yourself until it is used: whoever has it can pair.",
         "data": {
           "setup": "Code"
         }
@@ -66,6 +66,9 @@
       "paired_again": "Paired again: the existing entry for this car now uses this pairing.",
       "reauth_successful": "Paired again.",
       "wrong_car": "This code is for another car."
+    },
+    "create_entry": {
+      "default": "The page **Aiways U5** is now in the menu on the left."
     }
   },
   "issues": {
@@ -84,6 +87,10 @@
     "car_left": {
       "title": "{name}: connected services reset",
       "description": "**{name}** has reset its connected services — after a reset at the car, or because the owner released the car (for example when it was sold). This Home Assistant is therefore no longer paired with the car.\n\nRemove the car here (these notices go with it). Once the connected services have been set up again, it can be added again with a new code from the car."
+    },
+    "two_interfaces": {
+      "title": "“Aiways U5 Klima & Dashboard” is no longer needed",
+      "description": "Its interface is now part of ADC: the page **Aiways U5** in the menu on the left, with the weekly schedule and the warning for the 12 V battery.\n\nWith both installed, the car can start twice: that add-on's schedule runs in Home Assistant, the one of ADC runs in the car.\n\nHow to remove it:\n1. **Settings › Devices & services › Aiways U5 Klima & Dashboard**: delete the entry. That also stops its schedule.\n2. Delete its card from your dashboards.\n3. **Settings › Dashboards › ⋮ › Resources**: delete `/u5_climate/card.js`.\n4. Remove **Aiways U5 Klima & Dashboard** in the Marketplace and restart Home Assistant.\n\nYour times and limits are not taken over: enter them once more on the page **Aiways U5**."
     }
   },
   "services": {
@@ -427,7 +434,7 @@
           "unbekannt": "Unknown",
           "laeuft": "Running",
           "motorhaube_offen": "Bonnet open",
-          "soc_niedrig": "SoC too low",
+          "soc_niedrig": "Charge too low",
           "bms_fehler": "Battery fault",
           "nicht_verriegelt": "Not locked"
         }

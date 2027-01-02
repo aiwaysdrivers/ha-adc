@@ -3,7 +3,7 @@
     "step": {
       "setup": {
         "title": "Auto toevoegen (ADC)",
-        "description": "Ga in de auto naar **Instellingen › Verbinden › T-Box › Apparaat toevoegen › Home Assistant**. Voer de getoonde code van 12 tekens in, bijvoorbeeld `XXXX-XXXX-XXXX`. Streepjes en het gebruik van hoofdletters maken niet uit. De code is 10 minuten geldig en kan één keer worden gebruikt.\n\nJe kunt ook de configuratietekst uit de ADC-app (begint met `ADCS1:`) of de tekst van de QR-code van de auto (begint met `OAE1:`) invoeren. Houd de code of tekst geheim totdat je deze hebt gebruikt. Iedereen die erover beschikt, kan een apparaat koppelen.",
+        "description": "Zet de auto aan, met de sleutel in de auto. Ga in de auto naar **Instellingen › Verbinden › T-Box › Apparaat toevoegen › Home Assistant**. Voer de getoonde code van 12 tekens in, bijvoorbeeld `XXXX-XXXX-XXXX`. Streepjes en het gebruik van hoofdletters maken niet uit. De code is 10 minuten geldig en kan één keer worden gebruikt.\n\nJe kunt ook de configuratietekst uit de ADC-app (begint met `ADCS1:`) of de tekst van de QR-code van de auto (begint met `OAE1:`) invoeren. Houd de code of tekst geheim totdat je deze hebt gebruikt. Iedereen die erover beschikt, kan een apparaat koppelen.",
         "data": {
           "setup": "Code"
         }
@@ -66,6 +66,9 @@
       "paired_again": "Opnieuw gekoppeld. De bestaande configuratie van deze auto gebruikt nu de nieuwe koppeling.",
       "reauth_successful": "Opnieuw gekoppeld.",
       "wrong_car": "Deze code hoort bij een andere auto."
+    },
+    "create_entry": {
+      "default": "De pagina **Aiways U5** staat nu links in het menu."
     }
   },
   "issues": {
@@ -84,6 +87,10 @@
     "car_left": {
       "title": "Online diensten van {name} gereset",
       "description": "De online diensten van **{name}** zijn gereset. Dit is in de auto gedaan of de eigenaar heeft de auto vrijgegeven, bijvoorbeeld bij verkoop. Deze Home Assistant-installatie is daarom niet meer gekoppeld aan de auto.\n\nVerwijder de auto hier om ook deze meldingen te verwijderen. Zodra de online diensten opnieuw zijn ingesteld, kun je de auto met een nieuwe code uit de auto toevoegen."
+    },
+    "two_interfaces": {
+      "title": "‘Aiways U5 Klima & Dashboard’ is niet meer nodig",
+      "description": "De interface is nu onderdeel van ADC: de pagina **Aiways U5** links in het menu, met weekschema en waarschuwing voor de 12V-accu.\n\nAls beide zijn geïnstalleerd, kan de auto twee keer starten: het weekschema van die add-on draait in Home Assistant, dat van ADC in de auto.\n\nZo verwijder je hem:\n1. **Instellingen › Apparaten en diensten › Aiways U5 Klima & Dashboard**: verwijder het item. Daarmee stopt ook het weekschema.\n2. Verwijder de kaart uit je dashboards.\n3. **Instellingen › Dashboards › ⋮ › Bronnen**: verwijder `/u5_climate/card.js`.\n4. Verwijder **Aiways U5 Klima & Dashboard** in de Marketplace en start Home Assistant opnieuw op.\n\nJe tijden en grenswaarden worden niet overgenomen: voer ze opnieuw in op de pagina **Aiways U5**."
     }
   },
   "services": {

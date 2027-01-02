@@ -3,7 +3,7 @@
     "step": {
       "setup": {
         "title": "Ajouter une voiture (ADC)",
-        "description": "Dans la voiture, ouvrez **Paramètres › Connexion › T-Box › Ajouter un appareil › Home Assistant**. Saisissez le code de 12 caractères qui s’affiche, par exemple `XXXX-XXXX-XXXX`. Les tirets et la casse n’ont pas d’importance. Ce code est valable 10 minutes et ne peut servir qu’une fois.\n\nVous pouvez aussi coller la chaîne de configuration de l’application ADC (elle commence par `ADCS1:`) ou le texte du code QR de la voiture (il commence par `OAE1:`). Gardez ces informations confidentielles jusqu’à leur utilisation. Quiconque les possède peut effectuer l’appairage.",
+        "description": "Mettez le contact, avec la clé à l’intérieur de la voiture. Dans la voiture, ouvrez **Paramètres › Connexion › T-Box › Ajouter un appareil › Home Assistant**. Saisissez le code de 12 caractères qui s’affiche, par exemple `XXXX-XXXX-XXXX`. Les tirets et la casse n’ont pas d’importance. Ce code est valable 10 minutes et ne peut servir qu’une fois.\n\nVous pouvez aussi coller la chaîne de configuration de l’application ADC (elle commence par `ADCS1:`) ou le texte du code QR de la voiture (il commence par `OAE1:`). Gardez ces informations confidentielles jusqu’à leur utilisation. Quiconque les possède peut effectuer l’appairage.",
         "data": {
           "setup": "Code"
         }
@@ -66,6 +66,9 @@
       "paired_again": "Nouvel appairage effectué. L’entrée existante de cette voiture utilise désormais ce nouvel appairage.",
       "reauth_successful": "Nouvel appairage effectué.",
       "wrong_car": "Ce code correspond à une autre voiture."
+    },
+    "create_entry": {
+      "default": "La page **Aiways U5** se trouve maintenant dans le menu à gauche."
     }
   },
   "issues": {
@@ -84,6 +87,10 @@
     "car_left": {
       "title": "Services connectés de {name} réinitialisés",
       "description": "Les services connectés de **{name}** ont été réinitialisés depuis la voiture ou après que le propriétaire a dissocié la voiture de son compte, par exemple lors de sa vente. Home Assistant n’est donc plus appairé à la voiture.\n\nSupprimez la voiture ici pour effacer également ces notifications. Une fois les services connectés reconfigurés, vous pourrez ajouter à nouveau la voiture avec un nouveau code généré à bord."
+    },
+    "two_interfaces": {
+      "title": "« Aiways U5 Klima & Dashboard » n’est plus nécessaire",
+      "description": "Son interface fait maintenant partie d’ADC : la page **Aiways U5** dans le menu à gauche, avec le programme hebdomadaire et l’alerte pour la batterie 12 V.\n\nSi les deux sont installés, la voiture peut démarrer deux fois : le programme de ce module tourne dans Home Assistant, celui d’ADC dans la voiture.\n\nPour le supprimer :\n1. **Paramètres › Appareils et services › Aiways U5 Klima & Dashboard** : supprimez l’entrée. Son programme s’arrête aussi.\n2. Supprimez sa carte de vos tableaux de bord.\n3. **Paramètres › Tableaux de bord › ⋮ › Ressources** : supprimez `/u5_climate/card.js`.\n4. Supprimez **Aiways U5 Klima & Dashboard** dans le Marketplace et redémarrez Home Assistant.\n\nVos horaires et vos seuils ne sont pas repris : saisissez-les de nouveau sur la page **Aiways U5**."
     }
   },
   "services": {

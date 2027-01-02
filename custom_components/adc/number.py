@@ -6,10 +6,12 @@ from __future__ import annotations
 from homeassistant.components.number import NumberMode, RestoreNumber
 from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import slugify
 
 from . import AdcConfigEntry, controls
+from .const import SIGNAL_PAGE
 from .sensor import device_info
 
 
@@ -50,6 +52,8 @@ class PreconNumber(RestoreNumber):
             v = int(last.native_value)
             if self._attr_native_min_value <= v <= self._attr_native_max_value:
                 setattr(controls.settings(self._entry.runtime_data), self._attr, v)
+        self.async_on_remove(async_dispatcher_connect(          # a start from the page brought its own settings
+            self.hass, SIGNAL_PAGE.format(self._entry.entry_id), self.async_write_ha_state))
 
     async def async_set_native_value(self, value: float) -> None:
         setattr(controls.settings(self._entry.runtime_data), self._attr, int(value))

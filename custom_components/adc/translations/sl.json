@@ -3,7 +3,7 @@
     "step": {
       "setup": {
         "title": "Dodaj vozilo (ADC)",
-        "description": "V vozilu izberite **Nastavitve › Povezovanje › T-Box › Dodaj napravo › Home Assistant**. Vnesite prikazano 12-mestno kodo v obliki `XXXX-XXXX-XXXX`. Vezaje lahko izpustite, velikost črk ni pomembna. Koda velja 10 minut in jo lahko uporabite samo enkrat.\n\nVnesete lahko tudi nastavitveni niz iz aplikacije ADC (začne se z `ADCS1:`) ali besedilo kode QR iz vozila (začne se z `OAE1:`). Dokler kode ali niza ne uporabite, ga ne delite z nikomer. Kdor ga ima, lahko seznani svojo napravo z vozilom.",
+        "description": "Vklopite vozilo, ključ naj bo v njem. V vozilu izberite **Nastavitve › Povezovanje › T-Box › Dodaj napravo › Home Assistant**. Vnesite prikazano 12-mestno kodo v obliki `XXXX-XXXX-XXXX`. Vezaje lahko izpustite, velikost črk ni pomembna. Koda velja 10 minut in jo lahko uporabite samo enkrat.\n\nVnesete lahko tudi nastavitveni niz iz aplikacije ADC (začne se z `ADCS1:`) ali besedilo kode QR iz vozila (začne se z `OAE1:`). Dokler kode ali niza ne uporabite, ga ne delite z nikomer. Kdor ga ima, lahko seznani svojo napravo z vozilom.",
         "data": {
           "setup": "Koda"
         }
@@ -66,6 +66,9 @@
       "paired_again": "Ponovna seznanitev je uspela. Obstoječi vnos za to vozilo zdaj uporablja novo seznanitev.",
       "reauth_successful": "Ponovna seznanitev je uspela.",
       "wrong_car": "Ta koda je za drugo vozilo."
+    },
+    "create_entry": {
+      "default": "Stran **Aiways U5** je zdaj v meniju na levi."
     }
   },
   "issues": {
@@ -84,6 +87,10 @@
     "car_left": {
       "title": "{name} – povezane storitve so bile ponastavljene",
       "description": "Povezane storitve vozila **{name}** so bile ponastavljene v vozilu ali ker je lastnik vozilo sprostil, na primer ob prodaji. Zato ta sistem Home Assistant ni več seznanjen z vozilom.\n\nOdstranite vozilo, s čimer odstranite tudi obvestila. Ko znova nastavite povezane storitve, lahko vozilo dodate z novo kodo iz vozila."
+    },
+    "two_interfaces": {
+      "title": "»Aiways U5 Klima & Dashboard« ni več potreben",
+      "description": "Njegov vmesnik je zdaj del dodatka ADC: stran **Aiways U5** v meniju na levi, s tedenskim urnikom in opozorilom za 12 V akumulator.\n\nČe sta nameščena oba, se lahko vozilo zažene dvakrat: urnik tistega dodatka teče v sistemu Home Assistant, urnik dodatka ADC pa v vozilu.\n\nTako ga odstranite:\n1. **Nastavitve › Naprave in servisi › Aiways U5 Klima & Dashboard**: izbrišite vnos. S tem se ustavi tudi njegov urnik.\n2. Izbrišite njegovo kartico z nadzornih plošč.\n3. **Nastavitve › Nadzorne plošče › ⋮ › Viri**: izbrišite `/u5_climate/card.js`.\n4. Odstranite **Aiways U5 Klima & Dashboard** v Marketplace in znova zaženite Home Assistant.\n\nVaši časi in pragovi se ne prenesejo: vnesite jih znova na strani **Aiways U5**."
     }
   },
   "services": {
