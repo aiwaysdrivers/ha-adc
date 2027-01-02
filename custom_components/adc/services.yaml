@@ -76,6 +76,7 @@ body_command:
       required: true
       selector:
         select:
+          translation_key: body_command
           options:
             - flash
             - horn

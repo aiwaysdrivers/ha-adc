@@ -560,6 +560,38 @@
   "exceptions": {
     "precon_not_ready": {
       "message": "Das Auto kann jetzt nicht vorklimatisieren: {status}. Es geht, wenn das Auto aus ist, in P steht, verriegelt ist und alles zu ist."
+    },
+    "no_car": {
+      "message": "Kein ADC-Auto ist geladen."
+    },
+    "choose_car": {
+      "message": "{count} Autos sind geladen. Bitte ein Auto mit config_entry_id auswählen."
+    },
+    "command_interval": {
+      "message": "Zwischen Befehlen bitte mindestens {seconds} Sekunden warten."
+    },
+    "broker_disconnected": {
+      "message": "Keine Verbindung zum MQTT-Broker."
+    },
+    "publish_failed": {
+      "message": "Befehl konnte nicht gesendet werden (MQTT-Fehler {code})."
+    },
+    "invalid_temperature": {
+      "message": "Wähle eine Temperatur von 16 bis 32 °C in Schritten von 0,5 °C."
+    },
+    "no_seat": {
+      "message": "Wähle mindestens einen Sitz aus."
+    },
+    "no_setting": {
+      "message": "Wähle eine Temperatur oder die Sitzheizung aus."
+    }
+  },
+  "selector": {
+    "body_command": {
+      "options": {
+        "flash": "Licht blinken",
+        "horn": "Hupe"
+      }
     }
   }
 }

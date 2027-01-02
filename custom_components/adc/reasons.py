@@ -7,6 +7,28 @@ last known state), not as the cause.
 from __future__ import annotations
 
 _TEXT = {
+    "da": {
+        "not_locked": "Bilen er ikke låst",
+        "not_armed": "Alarmen er endnu ikke aktiveret",
+        "closure_open": "En dør eller bagklappen er åben",
+        "window_not_closed": "En rude er ikke lukket",
+        "bcm_refused": "Bilen afviste kommandoen",
+        "not_confirmed": "Bilen accepterede ikke kommandoen – det skyldes ofte, at den ikke er låst",
+        "not_confirmed_locked": "Bilen accepterede ikke kommandoen",
+        "not_confirmed_unlocked": "Bilen accepterede ikke kommandoen – den var ulåst ved seneste opdatering",
+        "start_failed": "Startkommandoen blev ikke sendt – prøv igen",
+        "step_failed": "Et trin mislykkedes",
+        "lost_sight": "Der kommer ikke længere data fra bilen – status er ukendt",
+        "no_answer": "Intet svar fra bilen",
+        "role": "Home Assistant har ikke tilladelse",
+        "rate_limited": "For mange kommandoer – prøv igen senere",
+        "busy": "Bilens T-Box er optaget",
+        "e2e_required": "Home Assistant skal parres igen",
+        "not_enabled": "Ikke aktiveret på denne T-Box",
+        "DriverOn": "Bilen er tændt", "SessionActive": "Allerede i gang", "NotInPark": "Ikke i P", "Moving": "Kører",
+        "BonnetOpen": "Motorhjelmen er åben", "HvSocLow": "Lavt batteriniveau", "Fault": "Fejl på bilen",
+        "DcdcLvLow": "Spændingen på 12 V-batteriet er for lav",
+    },
     "de": {
         "not_locked": "Auto nicht verriegelt",
         "not_armed": "Alarmanlage noch nicht scharf",
@@ -54,6 +76,11 @@ _TEXT = {
 }
 
 
+def language_code(language: str | None) -> str:
+    """Use the base language for regional variants such as da-DK."""
+    return (language or "en").lower().replace("_", "-").split("-", 1)[0]
+
+
 def _key(reason: str) -> str:
     """`refused: Fault("x", 1)` → Fault · `lost_sight: MaxTime` → lost_sight · `busy_hold` → busy · else as it is."""
     head, _, tail = reason.partition(": ")
@@ -74,7 +101,7 @@ def text(result: dict, language: str | None, unlocked: bool | None = None) -> st
         return None
     if not reason:
         return None
-    words = _TEXT["de" if (language or "").lower().startswith("de") else "en"]
+    words = _TEXT.get(language_code(language), _TEXT["en"])
     key = _key(str(reason))
     if key == "not_confirmed":
         if result.get("cmd") != "precon.start" or unlocked is False:

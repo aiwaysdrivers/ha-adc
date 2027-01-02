@@ -1,0 +1,597 @@
+{
+  "config": {
+    "step": {
+      "setup": {
+        "title": "Tilføj en bil (ADC)",
+        "description": "Vælg **Indstillinger › Forbindelse › T-Box › Tilføj en enhed › Home Assistant** i bilen. Indtast koden på 12 tegn, f.eks. `XXXX-XXXX-XXXX`. Du kan udelade bindestreger og bruge både store og små bogstaver. Koden gælder i 10 minutter og kan kun bruges én gang.\n\nDu kan også indsætte opsætningsstrengen fra ADC-appen (begynder med `ADCS1:`) eller teksten fra bilens QR-kode (begynder med `OAE1:`). Hold koden og teksten for dig selv, indtil de er brugt. Andre kan bruge dem til at parre en enhed med bilen.",
+        "data": {
+          "setup": "Kode"
+        }
+      },
+      "confirm": {
+        "title": "Bekræft T-Box",
+        "description": "Fandt T-Box med id **{unit}** (bil `{vehicle}`, rolle {role}).\n\nSammenlign id’et med det, der står under koden i bilen eller i appen. Fortsæt kun, hvis de er ens. Er bilen allerede tilføjet, bruger Home Assistant den nye parring og beholder bilens entiteter.",
+        "data": {
+          "name": "Bilens navn"
+        }
+      },
+      "hmac": {
+        "title": "Brokerlogin og kommandonøgle (udviklere)",
+        "description": "Denne formular åbnes ved at skrive “hmac” i kodefeltet og er beregnet til udviklere med en T-Box uden ejer. Bilens MQTT-emner følger mønstret `oa/v1/OWNER/VEHICLE/…`. Angiv bilens delte kommandonøgle i hexadecimal form. Den gemmes kun i Home Assistant. En T-Box med en ejer afviser alle kommandoer sendt på denne måde.",
+        "data": {
+          "name": "Bilens navn",
+          "host": "MQTT-brokerens værtsnavn",
+          "port": "Brokerport (TLS)",
+          "username": "Afsenderens brugernavn til brokeren (brug dit eget, ikke bilens)",
+          "password": "Adgangskode til brokeren",
+          "owner": "Ejer-id",
+          "vehicle": "Bil-id",
+          "hmac_key": "Kommandonøgle (hex)"
+        }
+      }
+    },
+    "error": {
+      "setup_prefix": "Indtast koden fra bilen, eller indsæt teksten, der begynder med `ADCS1:` eller `OAE1:`.",
+      "setup_damaged": "Opsætningsstrengen er beskadiget eller ufuldstændig. Kopiér den igen.",
+      "setup_version": "Opsætningsstrengen er fra en nyere version. Opdater ADC-integrationen.",
+      "setup_code": "Kontroltegnet i opsætningsstrengens kode stemmer ikke. Kopiér strengen igen.",
+      "setup_expired": "Koden er udløbet. Opret en ny kode i bilen eller i appen.",
+      "cannot_connect": "Kunne ikke oprette en TLS/MQTT-forbindelse til brokeren.",
+      "invalid_auth": "Brokeren afviste brugernavnet eller adgangskoden.",
+      "unit_topic_denied": "Brokeren giver ikke denne bruger adgang til at læse bilens MQTT-emner.",
+      "unit_not_found": "Ingen T-Box med dette nummer har meldt sig hos brokeren. Hører koden til denne bil?",
+      "unit_key_mismatch": "Nøglen fra brokeren passer ikke til dette T-Box-id. Parringen blev afbrudt, og der blev ikke sendt noget.",
+      "rsp_topic_denied": "Brokeren giver ikke denne bruger adgang til at modtage svar fra bilens T-Box.",
+      "no_answer": "Bilens T-Box svarede ikke inden for 30 sekunder. Den er muligvis offline. Prøv igen. Et eventuelt forsinket svar gemmes til denne parring.",
+      "enrol_mac": "Bilens T-Box afviste koden. Efter fem forkerte forsøg slettes koden. Opret i så fald en ny i bilen.",
+      "enrol_no_code": "Koden er allerede brugt eller erstattet. Opret en ny kode i bilen.",
+      "enrol_code_expired": "Koden på bilens T-Box er udløbet. Opret en ny kode i bilen.",
+      "enrol_unclaimed": "Bilens T-Box har endnu ingen ejer. Ejeren skal først registrere den fra sin telefon.",
+      "enrol_refused": "Bilens T-Box afviste parringen med begrundelsen {why}.",
+      "invalid_key": "Nøglen skal angives i hexadecimal form og være på mindst 32 byte (64 tegn).",
+      "acct_pending": "Parringen med bilens T-Box er gennemført, men serveren har endnu ikke oprettet et login til Home Assistant. Prøv igen om lidt. Koden sendes ikke igen.",
+      "acct_failed": "Parringen med bilens T-Box er gennemført, men serveren kunne ikke oprette et login til Home Assistant ({why}). Prøv igen. Hvis problemet fortsætter, bør bilens ejer kontrollere serveren.",
+      "login_check": "Serveren har oprettet et login til Home Assistant, men det virker endnu ikke ({why}). Prøv igen om lidt.",
+      "setup_no_enrol_login": "Koden mangler loginoplysninger til parring. Registrer først bilens T-Box på serveren, og opret derefter en ny kode.",
+      "short_invalid": "Koden fra bilen skal indeholde 12 tegn (tal og bogstaver undtagen U), f.eks. XXXX-XXXX-XXXX.",
+      "short_app_code": "Koden under QR-koden er til ADC-appen. Brug koden på 12 tegn fra Indstillinger › Forbindelse › T-Box › Tilføj en enhed › Home Assistant eller indsæt teksten fra QR-koden (begynder med “OAE1:”). Du kan læse den med kameraet eller Google Lens på en Android-telefon. Kameraet på en iPhone viser ikke teksten.",
+      "short_unknown": "Koden er ukendt, udløbet eller allerede brugt. Opret en ny i bilen under Indstillinger › Forbindelse › T-Box › Tilføj en enhed › Home Assistant, eller vælg “Ny kode”.",
+      "short_rate": "Der er indtastet for mange forkerte koder fra denne internetforbindelse. Prøv igen om en time.",
+      "short_unreachable": "Kunne ikke få forbindelse til aiwaysdrivers.org. Kontrollér Home Assistants internetforbindelse, og prøv igen.",
+      "short_gate": "Uventet svar fra aiwaysdrivers.org. Prøv igen. Hvis problemet fortsætter, kan du indsætte teksten fra bilens QR-kode."
+    },
+    "abort": {
+      "already_configured": "Bilen er allerede tilføjet.",
+      "already_in_progress": "Opsætningen af bilen er allerede i gang.",
+      "paired_again": "Bilen er parret igen. Home Assistant bruger nu den nye parring til den eksisterende bil.",
+      "reauth_successful": "Bilen er parret igen.",
+      "wrong_car": "Koden tilhører en anden bil."
+    }
+  },
+  "issues": {
+    "position_off": {
+      "title": "Deling af placering er slået fra for {name}",
+      "description": "Home Assistant modtager ingen placering fra **{name}**, fordi deling af placering er slået fra.\n\nVælg **Indstillinger › Forbindelse › T-Box › Deling af placering** i bilen. Vælg **Kun parkeringssted** for kun at dele, hvor bilen blev parkeret, eller **Sporing** for også at dele placeringen under kørslen. Du kan også bruge ejerens ADC-app. På ældre T-Box-software kan du være nødt til at bruge appen, hvis indstillingen i bilen ikke har nogen virkning.\n\nDu kan ignorere beskeden, hvis du ikke ønsker at dele bilens placering."
+    },
+    "reset_pending": {
+      "title": "Der er anmodet om nulstilling af onlinetjenester for {name}",
+      "description": "Den {requested} anmodede en person med bilnøglen om at nulstille onlinetjenesterne i **{name}**, mens bilen var tændt. Den **{until}** afbryder bilens T-Box forbindelsen til alle telefoner og denne Home Assistant-installation og sletter historikken. Indtil da fungerer alt som før.\n\nHvis du ikke har bedt om det, eller hvis f.eks. et værksted eller en låner har nøglen, kan du vælge **Annuller nulstilling** i ejerens ADC-app. Home Assistant kan ikke annullere nulstillingen. Hvis den er planlagt, f.eks. ved salg af bilen, behøver du ikke gøre noget.\n\nEfter nulstillingen er Home Assistant normalt ikke længere parret med bilen. Bilen vises som **Online – afbrudt**, eller du får en besked om, at serveren afviser login. Fjern i så fald bilen her for også at fjerne beskederne. Når onlinetjenesterne er sat op igen, kan du tilføje bilen med en ny kode. Hvis der stadig står **Online – tilsluttet** efter det angivne tidspunkt, er nulstillingen ikke gennemført endnu og kan stadig annulleres i ADC-appen."
+    },
+    "login_refused": {
+      "title": "Serveren afviser login for {name}",
+      "description": "Serveren accepterer ikke længere Home Assistants login til **{name}**. Det kan skyldes flere ting.\n\n- Ejeren har fjernet Home Assistant fra bilen i ADC-appen eller ved gendannelse med gendannelsesarket.\n- Bilens onlinetjenester er nulstillet, eller ejeren har frigivet bilen, f.eks. i forbindelse med salg.\n- Medlemskabet er ophørt.\n\nI disse tilfælde er Home Assistant ikke længere parret med bilen. Fjern bilen her for også at fjerne beskederne. Du kan om nødvendigt tilføje den igen med en ny kode fra bilen.\n\nHvis ingen af delene er sket, ligger problemet sandsynligvis på serveren. Beskeden forsvinder automatisk, når login virker igen."
+    },
+    "car_left": {
+      "title": "Onlinetjenester nulstillet for {name}",
+      "description": "Onlinetjenesterne for **{name}** er nulstillet. Det er enten sket i bilen, eller fordi ejeren har frigivet bilen, f.eks. i forbindelse med salg. Home Assistant er derfor ikke længere parret med bilen.\n\nFjern bilen her for også at fjerne beskederne. Når onlinetjenesterne er sat op igen, kan du tilføje bilen med en ny kode fra bilen."
+    }
+  },
+  "services": {
+    "precon_start": {
+      "name": "Start kabineklima",
+      "description": "Start klimaanlægget, sædevarmen eller begge dele i op til 10 minutter.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bil",
+          "description": "Kun nødvendig, hvis der er flere biler."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "16–32 °C i trin på 0,5 °C."
+        },
+        "minutes": {
+          "name": "Varighed",
+          "description": "1–10 minutter (bilens egen grænse)."
+        },
+        "seat_level": {
+          "name": "Varmetrin",
+          "description": "Vælg 1–3, eller lad feltet stå tomt for at undlade sædevarme."
+        },
+        "seat_driver": {
+          "name": "Førersæde",
+          "description": "Varm førersædet op."
+        },
+        "seat_passenger": {
+          "name": "Passagersæde",
+          "description": "Varm det forreste passagersæde op."
+        }
+      }
+    },
+    "precon_stop": {
+      "name": "Stop kabineklima",
+      "description": "Stop den klimastyring, som denne afsender startede.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bil",
+          "description": "Kun nødvendig, hvis der er flere biler."
+        }
+      }
+    },
+    "climate_set": {
+      "name": "Indstil temperatur",
+      "description": "Skift den ønskede temperatur, mens klimaanlægget kører.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bil",
+          "description": "Kun nødvendig, hvis der er flere biler."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "16–32 °C i trin på 0,5 °C."
+        }
+      }
+    },
+    "hv_topup": {
+      "name": "Oplad 12 V-batteriet",
+      "description": "Oplad 12 V-batteriet fra højvoltsbatteriet i 1–30 minutter.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bil",
+          "description": "Kun nødvendig, hvis der er flere biler."
+        },
+        "minutes": {
+          "name": "Varighed",
+          "description": "1–30 minutter."
+        }
+      }
+    },
+    "body_command": {
+      "name": "Betjen lys eller horn",
+      "description": "Blink med lygterne, eller dyt med hornet. Bilen skal tillade det.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bil",
+          "description": "Kun nødvendig, hvis der er flere biler."
+        },
+        "command": {
+          "name": "Kommando",
+          "description": "Vælg lys eller horn."
+        }
+      }
+    },
+    "status": {
+      "name": "Hent status",
+      "description": "Hent bilens status uden at vække bilen eller ændre noget.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bil",
+          "description": "Kun nødvendig, hvis der er flere biler."
+        }
+      }
+    },
+    "seat_set": {
+      "name": "Slå sædevarme til",
+      "description": "Slå sædevarmen til, mens klimaanlægget kører. Bilen kan ikke bekræfte ændringen, så resultatet forbliver “sendt” eller “udført”.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bil",
+          "description": "Vælg en ADC-bil."
+        },
+        "seat_level": {
+          "name": "Varmetrin",
+          "description": "1–3."
+        },
+        "seat_driver": {
+          "name": "Fører",
+          "description": "Førersædet."
+        },
+        "seat_passenger": {
+          "name": "Passager",
+          "description": "Passagersædet foran."
+        }
+      }
+    },
+    "seat_off": {
+      "name": "Slå sædevarme fra",
+      "description": "Slå sædevarmen fra.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Bil",
+          "description": "Vælg en ADC-bil."
+        },
+        "seat_driver": {
+          "name": "Fører",
+          "description": "Førersædet."
+        },
+        "seat_passenger": {
+          "name": "Passager",
+          "description": "Passagersædet foran."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "precon_result": {
+        "name": "Resultat af forvarmning eller køling",
+        "state": {
+          "sent": "Sendt",
+          "accepted": "Accepteret",
+          "done": "Udført",
+          "refused": "Afvist",
+          "failed": "Mislykkedes"
+        }
+      },
+      "body_result": {
+        "name": "Resultat af karrosserikommando",
+        "state": {
+          "sent": "Sendt",
+          "accepted": "Accepteret",
+          "done": "Udført",
+          "refused": "Afvist",
+          "failed": "Mislykkedes"
+        }
+      },
+      "status_result": {
+        "name": "Resultat af statusforespørgsel",
+        "state": {
+          "sent": "Sendt",
+          "accepted": "Accepteret",
+          "done": "Udført",
+          "refused": "Afvist",
+          "failed": "Mislykkedes"
+        }
+      },
+      "hv_soc": {
+        "name": "Højvoltsbatteriets ladeniveau"
+      },
+      "hv_soc_real": {
+        "name": "Højvoltsbatteriets faktiske ladeniveau"
+      },
+      "range": {
+        "name": "Rækkevidde"
+      },
+      "odometer": {
+        "name": "Kilometertal"
+      },
+      "speed": {
+        "name": "Hastighed"
+      },
+      "hv_pack_voltage": {
+        "name": "Højvoltsbatteriets spænding"
+      },
+      "hv_pack_current": {
+        "name": "Højvoltsbatteriets strømstyrke"
+      },
+      "hv_cell_min": {
+        "name": "Laveste cellespænding"
+      },
+      "hv_cell_max": {
+        "name": "Højeste cellespænding"
+      },
+      "hv_cell_temp_min": {
+        "name": "Laveste celletemperatur"
+      },
+      "hv_cell_temp_max": {
+        "name": "Højeste celletemperatur"
+      },
+      "hv_soh": {
+        "name": "Højvoltsbatteriets tilstand (SoH)"
+      },
+      "hv_data_age": {
+        "name": "Alder på højvoltsbatteriets data"
+      },
+      "12v_voltage": {
+        "name": "12 V-spænding"
+      },
+      "12v_voltage_ibs": {
+        "name": "12 V-spænding (IBS)"
+      },
+      "12v_current": {
+        "name": "12 V-strømstyrke"
+      },
+      "12v_soc": {
+        "name": "12 V-batteriets ladeniveau (IBS)"
+      },
+      "12v_soh": {
+        "name": "12 V-batteriets tilstand (SoH)"
+      },
+      "12v_temp": {
+        "name": "12 V-batteriets temperatur"
+      },
+      "12v_quiescent": {
+        "name": "12 V-batteriets hvilestrøm"
+      },
+      "cabin_temp": {
+        "name": "Kabinetemperatur"
+      },
+      "outside_temp": {
+        "name": "Udetemperatur"
+      },
+      "climate_setpoint": {
+        "name": "Ønsket kabinetemperatur"
+      },
+      "fan_level": {
+        "name": "Blæsertrin"
+      },
+      "sunroof": {
+        "name": "Soltag"
+      },
+      "window_fl": {
+        "name": "Siderude foran til venstre"
+      },
+      "window_fr": {
+        "name": "Siderude foran til højre"
+      },
+      "window_rl": {
+        "name": "Siderude bagpå til venstre"
+      },
+      "window_rr": {
+        "name": "Siderude bagpå til højre"
+      },
+      "tpms_fl": {
+        "name": "Dæktryk foran til venstre"
+      },
+      "tpms_fr": {
+        "name": "Dæktryk foran til højre"
+      },
+      "tpms_rl": {
+        "name": "Dæktryk bagpå til venstre"
+      },
+      "tpms_rr": {
+        "name": "Dæktryk bagpå til højre"
+      },
+      "tpms_fl_temp": {
+        "name": "Dæktemperatur foran til venstre"
+      },
+      "tpms_fr_temp": {
+        "name": "Dæktemperatur foran til højre"
+      },
+      "tpms_rl_temp": {
+        "name": "Dæktemperatur bagpå til venstre"
+      },
+      "tpms_rr_temp": {
+        "name": "Dæktemperatur bagpå til højre"
+      },
+      "vcu_elec_mode": {
+        "name": "VCU-tilstand"
+      },
+      "dcdc_lv": {
+        "name": "DC/DC-lavspænding"
+      },
+      "ac_charge_connect": {
+        "name": "AC-ladestik (rå værdi)"
+      },
+      "signal": {
+        "name": "Mobilsignal"
+      },
+      "last_update": {
+        "name": "Seneste opdatering"
+      },
+      "tbox_backup_voltage": {
+        "name": "T-Box-reservebatteriets spænding"
+      },
+      "tbox_backup_temp": {
+        "name": "T-Box-reservebatteriets temperatur"
+      },
+      "tbox_backup_ri": {
+        "name": "T-Box-reservebatteriets indre modstand"
+      },
+      "tbox_backup_state": {
+        "name": "T-Box-reservebatteriets tilstand"
+      },
+      "tbox_backup_type": {
+        "name": "T-Box-reservebatteriets type"
+      },
+      "tbox_mode": {
+        "name": "T-Box-tilstand"
+      },
+      "tbox_next_checkin": {
+        "name": "Næste kontakt fra T-Box"
+      },
+      "tbox_checkin_failures": {
+        "name": "Mislykkede kontaktforsøg fra T-Box"
+      },
+      "tbox_checkins": {
+        "name": "Antal henvendelser fra T-Box"
+      },
+      "mcu_mode": {
+        "name": "Aktuel MCU-tilstand (rå værdi)"
+      },
+      "mcu_setmode": {
+        "name": "Valgt MCU-tilstand (rå værdi)"
+      },
+      "mcu_wake_src": {
+        "name": "Årsag til MCU-opvågning (rå værdi)"
+      },
+      "vehicle_status": {
+        "name": "Bilens status"
+      },
+      "precon_status": {
+        "name": "Status for kabineklima",
+        "state": {
+          "bereit": "Klar",
+          "fahrzeug_an": "Bilen er tændt",
+          "faehrt": "Kører",
+          "nicht_in_p": "Ikke i P",
+          "unbekannt": "Ukendt",
+          "laeuft": "Klimaanlægget kører",
+          "motorhaube_offen": "Motorhjelmen er åben",
+          "soc_niedrig": "Lavt batteriniveau",
+          "bms_fehler": "Batterifejl",
+          "nicht_verriegelt": "Bilen er ikke låst"
+        }
+      },
+      "body_status": {
+        "name": "Karrosseristatus",
+        "state": {
+          "bereit": "Klar",
+          "fahrzeug_an": "Bilen er tændt",
+          "faehrt": "Kører",
+          "nicht_in_p": "Ikke i P",
+          "unbekannt": "Ukendt",
+          "session": "Aktiv session"
+        }
+      },
+      "12v_stand": {
+        "name": "Seneste måling af 12 V-batteriet"
+      },
+      "hv_stand": {
+        "name": "Seneste måling af højvoltsbatteriet"
+      }
+    },
+    "binary_sensor": {
+      "broker": {
+        "name": "MQTT-broker"
+      },
+      "online": {
+        "name": "Online"
+      },
+      "lock": {
+        "name": "Centrallås"
+      },
+      "door_fl": {
+        "name": "Venstre fordør"
+      },
+      "door_fr": {
+        "name": "Højre fordør"
+      },
+      "door_rl": {
+        "name": "Venstre bagdør"
+      },
+      "door_rr": {
+        "name": "Højre bagdør"
+      },
+      "hood": {
+        "name": "Motorhjelm"
+      },
+      "trunk": {
+        "name": "Bagklap"
+      },
+      "awake": {
+        "name": "Bilens databus er aktiv"
+      },
+      "hv_connected": {
+        "name": "Højvoltsbatteriet er tilsluttet"
+      },
+      "climate_running": {
+        "name": "Klimaanlægget kører"
+      },
+      "hv_soc_low": {
+        "name": "Lavt ladeniveau på højvoltsbatteriet"
+      },
+      "fault": {
+        "name": "Fejl"
+      },
+      "plug": {
+        "name": "Ladekabel"
+      },
+      "tpms_warn": {
+        "name": "Dæktryksadvarsel"
+      },
+      "quiescent_over": {
+        "name": "Hvilestrøm over grænseværdien"
+      },
+      "tbox_on_backup": {
+        "name": "T-Box kører på reservebatteriet"
+      },
+      "mcu_quiet": {
+        "name": "MCU i hvile"
+      },
+      "reset_pending": {
+        "name": "Nulstilling af onlinetjenester anmodet",
+        "state": {
+          "on": "Ja",
+          "off": "Nej"
+        }
+      }
+    },
+    "device_tracker": {
+      "position": {
+        "name": "Placering",
+        "state": {
+          "driving": "Undervejs"
+        }
+      }
+    },
+    "climate": {
+      "precon": {
+        "name": "Kabineklima"
+      }
+    },
+    "number": {
+      "precon_minutes": {
+        "name": "Varighed af klimastyring"
+      },
+      "precon_seat_level": {
+        "name": "Varmetrin for sædevarme"
+      }
+    },
+    "select": {
+      "precon_seats": {
+        "name": "Sædevarme",
+        "state": {
+          "off": "Fra",
+          "driver": "Fører",
+          "passenger": "Passager",
+          "both": "Begge"
+        }
+      }
+    },
+    "button": {
+      "flash": {
+        "name": "Blink med lygterne"
+      },
+      "horn": {
+        "name": "Dyt med hornet"
+      }
+    }
+  },
+  "exceptions": {
+    "precon_not_ready": {
+      "message": "Klimaanlægget kan ikke startes nu ({status}). Bilen skal være slukket, stå i P og være låst med alt lukket."
+    },
+    "no_car": {
+      "message": "Ingen ADC-biler er indlæst."
+    },
+    "choose_car": {
+      "message": "Der er indlæst {count} biler. Vælg en bil med config_entry_id."
+    },
+    "command_interval": {
+      "message": "Vent mindst {seconds} sekunder mellem kommandoer."
+    },
+    "broker_disconnected": {
+      "message": "Ingen forbindelse til MQTT-brokeren."
+    },
+    "publish_failed": {
+      "message": "Kommandoen kunne ikke sendes (MQTT-fejl {code})."
+    },
+    "invalid_temperature": {
+      "message": "Vælg en temperatur mellem 16 og 32 °C i trin på 0,5 °C."
+    },
+    "no_seat": {
+      "message": "Vælg mindst ét sæde."
+    },
+    "no_setting": {
+      "message": "Angiv en temperatur, eller vælg sædevarme."
+    }
+  },
+  "selector": {
+    "body_command": {
+      "options": {
+        "flash": "Blink med lygterne",
+        "horn": "Dyt med hornet"
+      }
+    }
+  }
+}

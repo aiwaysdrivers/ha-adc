@@ -14,8 +14,8 @@ from dataclasses import dataclass
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from . import vehicle
-from .client import AdcClient
+from . import channel, reasons, vehicle
+from .client import AdcClient, BrokerError
 from .const import DOMAIN
 
 TEMP_MIN, TEMP_MAX, TEMP_STEP, TEMP_DEFAULT = 16.0, 32.0, 0.5, 21.0
@@ -24,6 +24,9 @@ SEATS = ("off", "driver", "passenger", "both")
 
 # the precondition gate's words for the refusal message (the same as the precon_status sensor's states)
 _GATE_WORDS = {
+    "da": {"bereit": "Klar", "fahrzeug_an": "Bilen er tændt", "faehrt": "Kører", "nicht_in_p": "Ikke i P",
+           "unbekannt": "Ukendt", "laeuft": "Klimaanlægget kører", "motorhaube_offen": "Motorhjelmen er åben",
+           "soc_niedrig": "Lavt batteriniveau", "bms_fehler": "Batterifejl", "nicht_verriegelt": "Bilen er ikke låst"},
     "de": {"bereit": "Bereit", "fahrzeug_an": "Fahrzeug an", "faehrt": "Fährt", "nicht_in_p": "Nicht in P",
            "unbekannt": "Unbekannt", "laeuft": "Läuft", "motorhaube_offen": "Motorhaube offen",
            "soc_niedrig": "Ladestand zu niedrig", "bms_fehler": "Batteriefehler",
@@ -69,8 +72,8 @@ def gate(client: AdcClient) -> str:
 
 
 def gate_word(hass: HomeAssistant, status: str) -> str:
-    lang = "de" if (hass.config.language or "").lower().startswith("de") else "en"
-    return _GATE_WORDS[lang].get(status, status)
+    words = _GATE_WORDS.get(reasons.language_code(hass.config.language), _GATE_WORDS["en"])
+    return words.get(status, status)
 
 
 def require_ready(hass: HomeAssistant, client: AdcClient) -> None:
@@ -83,9 +86,17 @@ def require_ready(hass: HomeAssistant, client: AdcClient) -> None:
 
 
 async def send(client: AdcClient, cmd: str, req: dict) -> str:
-    """Like the `adc.*` actions: the client's own refusals → a validation error, no connection → an error."""
+    """Translate known errors for both entities and adc.* actions."""
     try:
         return await client.async_send(cmd, req)
+    except channel.CommandError as err:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key=err.key,
+                                     translation_placeholders=err.placeholders) from err
+    except BrokerError as err:
+        if err.code is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="broker_disconnected") from err
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="publish_failed",
+                                 translation_placeholders={"code": str(err.code)}) from err
     except ValueError as err:
         raise ServiceValidationError(f"{cmd}: {err}") from err
     except ConnectionError as err:

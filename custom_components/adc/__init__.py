@@ -17,14 +17,14 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
-from . import channel, controls, e2e, vehicle
+from . import channel, controls, e2e, reasons, vehicle
 from .client import AdcClient
 from .const import (
     CONF_CLIENT_ID,
@@ -89,21 +89,22 @@ SERVICES = {
 
 
 def _when(hass: HomeAssistant, t: datetime | None) -> str:
-    """A time in a repair text: Home Assistant's time zone, written like the ADC app writes it (German 12.12.2026 17:00,
-    else 2026-12-12 17:00); "?" when the unit did not say."""
+    """Format repair timestamps in the installation's local time and language."""
     if t is None:
         return "?"
-    german = (hass.config.language or "").lower().startswith("de")
-    return dt_util.as_local(t).strftime("%d.%m.%Y %H:%M" if german else "%Y-%m-%d %H:%M")
+    formats = {"de": "%d.%m.%Y %H:%M", "da": "%d.%m.%Y kl. %H.%M"}
+    return dt_util.as_local(t).strftime(formats.get(reasons.language_code(hass.config.language), "%Y-%m-%d %H:%M"))
 
 
 def _client(hass: HomeAssistant, call: ServiceCall) -> AdcClient:
     loaded = [e for e in hass.config_entries.async_entries(DOMAIN) if e.state is ConfigEntryState.LOADED]
     if ATTR_ENTRY in call.data:
         loaded = [e for e in loaded if e.entry_id == call.data[ATTR_ENTRY]]
-    if len(loaded) != 1:
-        raise ServiceValidationError(
-            "no loaded ADC car" if not loaded else f"{len(loaded)} cars loaded — give {ATTR_ENTRY}")
+    if not loaded:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_car")
+    if len(loaded) > 1:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="choose_car",
+                                     translation_placeholders={"count": str(len(loaded))})
     return loaded[0].runtime_data
 
 
@@ -113,12 +114,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         async def handle(call: ServiceCall, build=build) -> ServiceResponse:
             client = _client(hass, call)
             cmd, req = build(call.data)
-            try:
-                rid = await client.async_send(cmd, req)
-            except ValueError as err:
-                raise ServiceValidationError(f"{cmd}: {err}") from err
-            except ConnectionError as err:
-                raise HomeAssistantError(f"{cmd}: {err}") from err
+            rid = await controls.send(client, cmd, req)
             return {"id": rid, "cmd": cmd}
         hass.services.async_register(DOMAIN, name, handle, schema=schema, supports_response=SupportsResponse.OPTIONAL)
     await _register_card(hass)

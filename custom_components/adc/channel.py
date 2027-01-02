@@ -64,11 +64,20 @@ def _is_int(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 
 
+class CommandError(ValueError):
+    """Keep validation independent of Home Assistant while allowing it to translate user errors."""
+
+    def __init__(self, key: str, message: str, **placeholders: str) -> None:
+        super().__init__(message)
+        self.key = key
+        self.placeholders = placeholders
+
+
 def _setpoint(v, name):
     if v == "keep":
         return "keep"
     if isinstance(v, bool) or not isinstance(v, (int, float)) or not 16 <= v <= 32 or round(v * 2) != v * 2:
-        raise ValueError(f"{name} {v!r}: 16-32 °C in 0.5 steps, or 'keep'")
+        raise CommandError("invalid_temperature", f"{name} {v!r}: 16-32 °C in 0.5 steps, or 'keep'")
     return int(v) if float(v).is_integer() else float(v)
 
 
@@ -77,7 +86,7 @@ def _seats_sel(d):
     if not isinstance(drv, bool) or not isinstance(pas, bool):
         raise ValueError("driver/passenger must be true/false")
     if not (drv or pas):
-        raise ValueError("no seat selected")
+        raise CommandError("no_seat", "no seat selected")
     return {"driver": drv, "passenger": pas}
 
 
@@ -104,7 +113,7 @@ def validate(cmd: str, req: dict) -> dict:
                 raise ValueError("seats must be an object")
             out["seats"] = _seat_heat(req["seats"])
         if "climate" not in out and "seats" not in out:
-            raise ValueError("nothing to do: give climate and/or seats")
+            raise CommandError("no_setting", "nothing to do: give climate and/or seats")
         return out
     if cmd == "climate.set":
         return {"setpoint": _setpoint(req.get("setpoint"), "setpoint")}
